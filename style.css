@@ -1,4 +1,6 @@
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -85,7 +87,8 @@ button.active {
   display: none;
 }
 
-.weekdays, .days-grid {
+.weekdays,
+.days-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;

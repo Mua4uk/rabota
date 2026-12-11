@@ -14,7 +14,6 @@
         <h1 id="title"></h1>
         <button id="nextBtn" type="button">→</button>
       </div>
-
       <div class="group">
         <button type="button" data-view="year">Год</button>
         <button type="button" data-view="month" class="active">Месяц</button>
@@ -24,7 +23,7 @@
 
     <p id="summary" class="summary"></p>
     <p id="payBreakdown" class="pay-breakdown"></p>
-    <p class="hint">Обведите дни рамкой как на рабочем столе. Клик по дню убирает или добавляет его.</p>
+    <p class="hint">ПК: обведите рамкой. Телефон: листайте как обычно; зажмите день на 0,3 с и ведите для рамки. Клик добавляет или убирает день.</p>
 
     <div id="selectionBar" class="selection-bar" hidden>
       <span id="selectionCount"></span>
@@ -43,17 +42,8 @@
     <form id="hoursForm" method="dialog">
       <h2>Время работы</h2>
       <p id="selectedInfo"></p>
-
-      <label>
-        С
-        <input id="startInput" type="time" value="08:00" required>
-      </label>
-
-      <label>
-        До
-        <input id="endInput" type="time" value="19:00" required>
-      </label>
-
+      <label>С <input id="startInput" type="time" value="08:00" required></label>
+      <label>До <input id="endInput" type="time" value="19:00" required></label>
       <div class="actions">
         <button type="submit" class="active">Сохранить</button>
         <button id="clearBtn" type="button">Очистить дни</button>
