@@ -23,7 +23,7 @@
 
     <p id="summary" class="summary"></p>
     <p id="payBreakdown" class="pay-breakdown"></p>
-    <p class="hint">ПК: обведите рамкой. Телефон: листайте как обычно; зажмите день на 0,3 с и ведите для рамки. Клик добавляет или убирает день.</p>
+    <p class="hint">ПК: обведите рамкой. Телефон: листайте как обычно; зажмите день на 0,3 с и ведите для рамки. Тап добавляет или убирает день.</p>
 
     <div id="selectionBar" class="selection-bar" hidden>
       <span id="selectionCount"></span>
@@ -44,6 +44,7 @@
       <p id="selectedInfo"></p>
       <label>С <input id="startInput" type="time" value="08:00" required></label>
       <label>До <input id="endInput" type="time" value="19:00" required></label>
+      <label>Обед (мин, не оплачивается) <input id="lunchInput" type="number" min="0" max="360" step="5" value="60" required></label>
       <div class="actions">
         <button type="submit" class="active">Сохранить</button>
         <button id="clearBtn" type="button">Очистить дни</button>

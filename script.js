@@ -1,4 +1,4 @@
-const KEY = "mom_work_shifts_v2", WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const KEY = "mom_work_shifts_v2", RATE = 174.58, DEFAULT_LUNCH = 60, WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 const MO = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 let shifts = {}; try { shifts = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
 let view = "month", cur = new Date(), sel = new Set(), drag = null;
@@ -7,15 +7,16 @@ const fH = (h) => Number(h.toFixed(2)).toString().replace(".", ","), fR = (n) =>
 const toK = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const fromK = (k) => { const p = k.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); };
 const el = (t, c, s) => { const n = document.createElement(t); if (c) n.className = c; if (s !== undefined) n.textContent = s; return n; };
-const hrs = (a, b) => { const x = a.split(":").map(Number), y = b.split(":").map(Number); return Math.max(0, y[0] * 60 + y[1] - x[0] * 60 - x[1]) / 60; };
+const lunchOf = (sh) => sh && sh.lunch !== undefined ? Math.max(0, Number(sh.lunch) || 0) : DEFAULT_LUNCH;
+const hrs = (a, b, lunch = DEFAULT_LUNCH) => { const x = a.split(":").map(Number), y = b.split(":").map(Number); return Math.max(0, y[0] * 60 + y[1] - x[0] * 60 - x[1] - Math.max(0, Number(lunch) || 0)) / 60; };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(shifts)); } catch {} };
 
 function payOf(k, sh) {
-  const h = hrs(sh.start, sh.end);
+  const h = hrs(sh.start, sh.end, lunchOf(sh));
   if (!h) return { h: 0, reg: 0, ot: 0, wk: 0, pay: 0 };
-  if (wknd(fromK(k))) return { h, reg: 0, ot: 0, wk: h, pay: h * 250 };
   const reg = Math.min(h, 8), ot = Math.max(0, h - 8);
-  return { h, reg, ot, wk: 0, pay: reg * 125 + ot * 156.25 };
+  if (wknd(fromK(k))) return { h, reg, ot: 0, wk: ot, pay: reg * RATE + ot * RATE * 2 };
+  return { h, reg, ot, wk: 0, pay: reg * RATE + ot * RATE * 1.5 };
 }
 
 function sum(keys, ov) {
@@ -39,7 +40,8 @@ function syncSel() {
 function preview() {
   if (!sel.size) return;
   const list = [...sel].sort(), head = list.length === 1 ? "День: " + list[0] : "Дней: " + list.length + " (" + list[0] + " — " + list[list.length - 1] + ")";
-  const start = $("startInput").value, end = $("endInput").value, t = hrs(start, end) ? sum(list, { start, end }) : null;
+  const start = $("startInput").value, end = $("endInput").value, lunch = Math.max(0, Number($("lunchInput").value) || 0);
+  const t = hrs(start, end, lunch) ? sum(list, { start, end, lunch }) : null;
   $("selectedInfo").textContent = t ? head + " · Будет: " + fH(t.h) + " ч · " + fR(t.pay) : head;
 }
 
@@ -48,7 +50,7 @@ function cell(d) {
   c.dataset.date = k;
   c.append(el("strong", "", view === "week" ? WD[mon(d)] + ", " + d.getDate() : String(d.getDate())));
   const m = el("div", "day-meta");
-  m.append(el("span", "hours", sh ? sh.start + "–" + sh.end : ""), el("span", "day-pay", sh ? fR(payOf(k, sh).pay) : ""));
+  m.append(el("span", "hours", sh ? sh.start + "–" + sh.end + " (" + fH(hrs(sh.start, sh.end, lunchOf(sh))) + " ч)" : ""), el("span", "day-pay", sh ? fR(payOf(k, sh).pay) : ""));
   c.append(m);
   return c;
 }
@@ -102,8 +104,9 @@ window.addEventListener("pointercancel", stop);
 function openM() {
   if (!sel.size) return;
   const first = [...sel].sort()[0], m = $("hoursModal");
-  $("startInput").value = shifts[first] ? shifts[first].start : "-";
-  $("endInput").value = shifts[first] ? shifts[first].end : "-";
+  $("startInput").value = shifts[first] ? shifts[first].start : "08:00";
+  $("endInput").value = shifts[first] ? shifts[first].end : "19:00";
+  $("lunchInput").value = shifts[first] ? lunchOf(shifts[first]) : DEFAULT_LUNCH;
   preview(); m.showModal ? m.showModal() : m.setAttribute("open", "");
 }
 
@@ -136,7 +139,7 @@ function render() {
   }
   const t = sum(keys);
   $("summary").textContent = "Отработано дней: " + t.days + " · Часов: " + fH(t.h) + " · Итого: " + fR(t.pay);
-  $("payBreakdown").textContent = "Обычные (1x): " + fH(t.reg) + " ч · Переработка (1.25x): " + fH(t.ot) + " ч · Выходные (2x): " + fH(t.wk) + " ч";
+  $("payBreakdown").textContent = "Обычные (1x): " + fH(t.reg) + " ч · Переработка будни (1.5x): " + fH(t.ot) + " ч · Переработка выходные (2x): " + fH(t.wk) + " ч";
   syncSel();
 }
 
@@ -149,14 +152,15 @@ $("nextBtn").addEventListener("click", () => step(1));
 $("openModalBtn").addEventListener("click", openM);
 $("startInput").addEventListener("input", preview);
 $("endInput").addEventListener("input", preview);
+$("lunchInput").addEventListener("input", preview);
 $("unselectBtn").addEventListener("click", () => { sel.clear(); syncSel(); });
 $("cancelBtn").addEventListener("click", closeM);
 $("clearBtn").addEventListener("click", () => { sel.forEach((k) => delete shifts[k]); save(); sel.clear(); closeM(); render(); });
 $("hoursForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const start = $("startInput").value, end = $("endInput").value;
-  if (!hrs(start, end)) return alert("Время окончания должно быть позже начала.");
-  sel.forEach((k) => { shifts[k] = { start, end }; }); save(); sel.clear(); closeM(); render();
+  const start = $("startInput").value, end = $("endInput").value, lunch = Math.max(0, Number($("lunchInput").value) || 0);
+  if (!hrs(start, end, lunch)) return alert("После вычета обеда должно остаться больше 0 часов.");
+  sel.forEach((k) => { shifts[k] = { start, end, lunch }; }); save(); sel.clear(); closeM(); render();
 });
 window.addEventListener("keydown", (e) => {
   if ($("hoursModal").hasAttribute("open")) return;
