@@ -102,8 +102,8 @@ window.addEventListener("pointercancel", stop);
 function openM() {
   if (!sel.size) return;
   const first = [...sel].sort()[0], m = $("hoursModal");
-  $("startInput").value = shifts[first] ? shifts[first].start : "08:00";
-  $("endInput").value = shifts[first] ? shifts[first].end : "19:00";
+  $("startInput").value = shifts[first] ? shifts[first].start : "-";
+  $("endInput").value = shifts[first] ? shifts[first].end : "-";
   preview(); m.showModal ? m.showModal() : m.setAttribute("open", "");
 }
 
