@@ -203,8 +203,12 @@ $("hoursForm").addEventListener("submit", (e) => {
   e.preventDefault();
   if (!hoursOf($("startInput").value, $("endInput").value)) return alert("Время окончания должно быть позже начала.");
   selected.forEach((k) => { shifts[k] = { start: $("startInput").value, end: $("endInput").value }; });
-  save(); selected.clear(); $("hoursModal").close(); render();
+  save();
+  selected.clear();
+  $("hoursModal").close();
+  render();
 });
+
 window.addEventListener("keydown", (e) => {
   if ($("hoursModal").open) return;
   if (e.key === "Enter" && selected.size) openModal();

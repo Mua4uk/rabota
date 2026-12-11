@@ -99,10 +99,15 @@ button.active {
 }
 
 .days-grid {
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
+  -webkit-user-select: none;
   padding: 6px;
   margin: -6px;
+}
+
+.days-grid.dragging {
+  touch-action: none;
 }
 
 .day {
