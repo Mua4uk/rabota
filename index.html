@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>График работы</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="toolbar">
+      <div class="group">
+        <button id="prevBtn" type="button">←</button>
+        <h1 id="title"></h1>
+        <button id="nextBtn" type="button">→</button>
+      </div>
+
+      <div class="group">
+        <button type="button" data-view="year">Год</button>
+        <button type="button" data-view="month" class="active">Месяц</button>
+        <button type="button" data-view="week">Неделя</button>
+      </div>
+    </header>
+
+    <p id="summary" class="summary"></p>
+    <p id="payBreakdown" class="pay-breakdown"></p>
+    <p class="hint">Обведите дни рамкой как на рабочем столе. Клик по дню убирает или добавляет его.</p>
+
+    <div id="selectionBar" class="selection-bar" hidden>
+      <span id="selectionCount"></span>
+      <div class="group">
+        <button id="openModalBtn" type="button" class="active">Указать время</button>
+        <button id="unselectBtn" type="button">Снять выделение</button>
+      </div>
+    </div>
+
+    <section id="calendar"></section>
+  </main>
+
+  <div id="marquee" class="marquee" hidden></div>
+
+  <dialog id="hoursModal">
+    <form id="hoursForm" method="dialog">
+      <h2>Время работы</h2>
+      <p id="selectedInfo"></p>
+
+      <label>
+        С
+        <input id="startInput" type="time" value="08:00" required>
+      </label>
+
+      <label>
+        До
+        <input id="endInput" type="time" value="19:00" required>
+      </label>
+
+      <div class="actions">
+        <button type="submit" class="active">Сохранить</button>
+        <button id="clearBtn" type="button">Очистить дни</button>
+        <button id="cancelBtn" type="button">Отмена</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
