@@ -14,8 +14,8 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(shifts)); } 
 function payOf(k, sh) {
   const h = hrs(sh.start, sh.end, lunchOf(sh));
   if (!h) return { h: 0, reg: 0, ot: 0, wk: 0, pay: 0 };
+  if (wknd(fromK(k))) return { h, reg: 0, ot: 0, wk: h, pay: h * RATE * 2 };
   const reg = Math.min(h, 8), ot = Math.max(0, h - 8);
-  if (wknd(fromK(k))) return { h, reg, ot: 0, wk: ot, pay: reg * RATE + ot * RATE * 2 };
   return { h, reg, ot, wk: 0, pay: reg * RATE + ot * RATE * 1.5 };
 }
 
@@ -139,7 +139,7 @@ function render() {
   }
   const t = sum(keys);
   $("summary").textContent = "Отработано дней: " + t.days + " · Часов: " + fH(t.h) + " · Итого: " + fR(t.pay);
-  $("payBreakdown").textContent = "Обычные (1x): " + fH(t.reg) + " ч · Переработка будни (1.5x): " + fH(t.ot) + " ч · Переработка выходные (2x): " + fH(t.wk) + " ч";
+  $("payBreakdown").textContent = "Обычные (1x): " + fH(t.reg) + " ч · Переработка будни (1.5x): " + fH(t.ot) + " ч · Выходные (2x): " + fH(t.wk) + " ч";
   syncSel();
 }
 
