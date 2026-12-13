@@ -4,7 +4,67 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>График работы</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="График">
+  <meta name="theme-color" content="#3287b5">
+  <link id="appIcon" rel="icon" type="image/png">
+  <link id="appleIcon" rel="apple-touch-icon">
+  <script>
+    (function () {
+      const c = document.createElement("canvas");
+      c.width = c.height = 512;
+      const g = c.getContext("2d");
+
+      const bg = g.createLinearGradient(0, 0, 0, 512);
+      bg.addColorStop(0, "#4ca6d4");
+      bg.addColorStop(1, "#24668a");
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 512, 512);
+
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      g.roundRect(104, 132, 276, 236, 22);
+      g.fill();
+
+      g.fillStyle = bg;
+      g.fillRect(122, 186, 240, 164);
+
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      g.roundRect(162, 102, 32, 52, 14);
+      g.roundRect(288, 102, 32, 52, 14);
+      g.fill();
+
+      const cols = new Array(146, 184, 222, 260, 298);
+      const rows = new Array(210, 248, 286);
+      rows.forEach(function (y, r) {
+        cols.forEach(function (x, col) {
+          if (r === 0 && col < 2) return;
+          if (r === 2 && col > 2) return;
+          g.fillRect(x, y, 22, 22);
+        });
+      });
+
+      g.beginPath();
+      g.arc(364, 348, 52, 0, Math.PI * 2);
+      g.fill();
+
+      g.strokeStyle = "#287299";
+      g.lineWidth = 12;
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.beginPath();
+      g.moveTo(339, 350);
+      g.lineTo(357, 368);
+      g.lineTo(391, 331);
+      g.stroke();
+
+      const url = c.toDataURL("image/png");
+      document.getElementById("appIcon").href = url;
+      document.getElementById("appleIcon").href = url;
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <main class="app">
@@ -53,6 +113,6 @@
     </form>
   </dialog>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=17"></script>
 </body>
 </html>
