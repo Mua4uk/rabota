@@ -7,14 +7,33 @@ const STATUS_LABELS = {
   sick: "🤒 Больничный",
   dayoff: "🏠 Отгул"
 };
+const RU_HOLIDAYS = new Set([
+  "01-01", "01-02", "01-03", "01-04", "01-05", "01-06", "01-07", "01-08",
+  "02-23", "03-08", "05-01", "05-09", "06-12", "11-04"
+]);
 
-let cfg = { rate: 174.58, lunch: 60, net: false, dark: false };
+let cfg = {
+  rate: 174.58,
+  lunch: 60,
+  net: false,
+  dark: false,
+  vacPay: 0,
+  sickPay: 0,
+  goalTitle: "",
+  goalTarget: 80000,
+  bonuses: {}
+};
 try {
   const savedCfg = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
   if (Number(savedCfg.rate) > 0) cfg.rate = Number(savedCfg.rate);
   if (savedCfg.lunch !== undefined && Number(savedCfg.lunch) >= 0) cfg.lunch = Number(savedCfg.lunch);
   cfg.net = Boolean(savedCfg.net);
   cfg.dark = Boolean(savedCfg.dark);
+  if (Number(savedCfg.vacPay) >= 0) cfg.vacPay = Number(savedCfg.vacPay);
+  if (Number(savedCfg.sickPay) >= 0) cfg.sickPay = Number(savedCfg.sickPay);
+  if (savedCfg.goalTitle) cfg.goalTitle = String(savedCfg.goalTitle);
+  if (Number(savedCfg.goalTarget) >= 0) cfg.goalTarget = Number(savedCfg.goalTarget);
+  if (savedCfg.bonuses && typeof savedCfg.bonuses === "object") cfg.bonuses = savedCfg.bonuses;
 } catch {}
 
 let shifts = {};
@@ -28,6 +47,7 @@ let sel = new Set();
 let drag = null;
 let currentStatus = "work";
 let rainTimer = null;
+let introTimer = null;
 
 function $(id) {
   return document.getElementById(id);
@@ -61,33 +81,58 @@ function spawnMoney() {
     item.remove();
   }, dur * 1000 + 200);
 }
+function buildSlides() {
+  const now = new Date();
+  const h = now.getHours();
+  const mmdd = String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
 
-function startIntro() {
-  const overlay = $("introOverlay");
-  if (!overlay) return;
-  try {
-    if (sessionStorage.getItem("marina_intro_seen")) {
-      overlay.remove();
-      return;
-    }
-    sessionStorage.setItem("marina_intro_seen", "1");
-  } catch {}
+  let first = "Привет Марин 👋";
+  if (mmdd === "03-08") first = "С 8 Марта, Марин! 🌷✨";
+  else if (mmdd === "12-31" || mmdd === "01-01") first = "С Новым годом, Марин! 🎄🥂";
+  else if (h >= 5 && h < 12) first = "Доброе утро, Марин! ☀️";
+  else if (h >= 12 && h < 18) first = "Добрый день, Марин! 👋";
+  else first = "Добрый вечер, Марин! 🌙";
 
-  const slides = new Array(
-    "Привет Марин 👋",
+  return new Array(
+    first,
     "Устала наверное так работать...",
     "Но ничего, ЗП будет огромная 😁"
   );
-  let timer = null;
+}
+
+function playIntro(force) {
+  const overlay = $("introOverlay");
+  if (!overlay) return;
+  if (!force) {
+    try {
+      if (sessionStorage.getItem("marina_intro_seen")) {
+        overlay.classList.add("hidden");
+        return;
+      }
+      sessionStorage.setItem("marina_intro_seen", "1");
+    } catch {}
+  }
+
+  clearTimeout(introTimer);
+  clearInterval(rainTimer);
+  overlay.classList.remove("hidden");
+
+  for (let b = 0; b < 3; b += 1) {
+    const bar = $("bar" + b);
+    if (bar) {
+      bar.style.transition = "none";
+      bar.style.width = "0%";
+    }
+  }
+
+  const slides = buildSlides();
 
   function finish() {
-    clearTimeout(timer);
+    clearTimeout(introTimer);
     clearInterval(rainTimer);
     overlay.classList.add("hidden");
-    setTimeout(function () {
-      overlay.remove();
-    }, 650);
   }
+
   function showSlide(i) {
     if (i >= slides.length) {
       finish();
@@ -115,15 +160,14 @@ function startIntro() {
       rainTimer = setInterval(spawnMoney, 220);
     }
 
-    timer = setTimeout(function () {
+    introTimer = setTimeout(function () {
       showSlide(i + 1);
     }, 5000);
   }
 
-  $("skipIntroBtn").addEventListener("click", finish);
+  $("skipIntroBtn").onclick = finish;
   showSlide(0);
 }
-
 function maskTimeInput(inp) {
   const digits = inp.value.replace(/\D/g, "").slice(0, 4);
   if (digits.length > 2) inp.value = digits.slice(0, 2) + ":" + digits.slice(2);
@@ -162,8 +206,9 @@ function mon(d) {
   return (d.getDay() + 6) % 7;
 }
 
-function wknd(d) {
-  return mon(d) >= 5;
+function isRedDay(d) {
+  const mmdd = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  return mon(d) >= 5 || RU_HOLIDAYS.has(mmdd);
 }
 
 function fH(h) {
@@ -177,6 +222,7 @@ function applyTax(n) {
 function fR(n) {
   return applyTax(n).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
 }
+
 function toK(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
@@ -184,6 +230,10 @@ function toK(d) {
 function fromK(k) {
   const p = k.split("-").map(Number);
   return new Date(p.at(0), p.at(1) - 1, p.at(2));
+}
+
+function monthKey(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
 }
 
 function el(tag, cls, text) {
@@ -208,10 +258,11 @@ function hrs(a, b, lunch) {
   if (!sa || !sb) return 0;
   const x = sa.split(":").map(Number);
   const y = sb.split(":").map(Number);
+  let diff = (y.at(0) * 60 + y.at(1)) - (x.at(0) * 60 + x.at(1));
+  if (diff < 0) diff += 1440;
   const l = lunch === undefined ? cfg.lunch : Math.max(0, Number(lunch) || 0);
-  return Math.max(0, y.at(0) * 60 + y.at(1) - x.at(0) * 60 - x.at(1) - l) / 60;
+  return Math.max(0, diff - l) / 60;
 }
-
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(shifts));
@@ -219,10 +270,15 @@ function save() {
 }
 
 function payOf(k, sh) {
-  if (!sh || statusOf(sh) !== "work") return { h: 0, reg: 0, ot: 0, wk: 0, pay: 0 };
+  if (!sh) return { h: 0, reg: 0, ot: 0, wk: 0, pay: 0 };
+  const st = statusOf(sh);
+  if (st === "vacation") return { h: 0, reg: 0, ot: 0, wk: 0, pay: cfg.vacPay };
+  if (st === "sick") return { h: 0, reg: 0, ot: 0, wk: 0, pay: cfg.sickPay };
+  if (st !== "work") return { h: 0, reg: 0, ot: 0, wk: 0, pay: 0 };
+
   const h = hrs(sh.start, sh.end, lunchOf(sh));
   if (!h) return { h: 0, reg: 0, ot: 0, wk: 0, pay: 0 };
-  if (wknd(fromK(k))) return { h: h, reg: 0, ot: 0, wk: h, pay: h * cfg.rate * 2 };
+  if (isRedDay(fromK(k))) return { h: h, reg: 0, ot: 0, wk: h, pay: h * cfg.rate * 2 };
   const reg = Math.min(h, 8);
   const ot = Math.max(0, h - 8);
   return { h: h, reg: reg, ot: ot, wk: 0, pay: reg * cfg.rate + ot * cfg.rate * 1.5 };
@@ -234,8 +290,7 @@ function sum(keys, ov) {
     const sh = ov || shifts[k];
     if (!sh) continue;
     const s = payOf(k, sh);
-    if (!s.h) continue;
-    days += 1;
+    if (s.h > 0) days += 1;
     h += s.h;
     reg += s.reg;
     ot += s.ot;
@@ -245,6 +300,21 @@ function sum(keys, ov) {
   return { days: days, h: h, reg: reg, ot: ot, wk: wk, pay: pay };
 }
 
+function bonusForKeys(keys) {
+  if (view === "month") {
+    return Number(cfg.bonuses[monthKey(cur)]) || 0;
+  }
+  if (view === "year") {
+    const yPrefix = String(cur.getFullYear()) + "-";
+    let total = 0;
+    Object.keys(cfg.bonuses).forEach(function (mk) {
+      if (mk.startsWith(yPrefix)) total += Number(cfg.bonuses[mk]) || 0;
+    });
+    return total;
+  }
+  return 0;
+}
+
 function syncSel() {
   $("calendar").querySelectorAll("[data-date]").forEach(function (c) {
     c.classList.toggle("selected", sel.has(c.dataset.date));
@@ -252,8 +322,9 @@ function syncSel() {
   $("selectionBar").hidden = !sel.size || view === "year";
   if ($("selectionBar").hidden) return;
   const t = sum(sel);
-  $("selectionCount").textContent = "Выбрано дней: " + sel.size + (t.h ? " · Записано: " + fH(t.h) + " ч · " + fR(t.pay) : "");
+  $("selectionCount").textContent = "Выбрано дней: " + sel.size + (t.pay ? " · " + fH(t.h) + " ч · " + fR(t.pay) : "");
 }
+
 function setModalStatus(st) {
   currentStatus = st;
   document.querySelectorAll(".status-btn").forEach(function (b) {
@@ -268,7 +339,9 @@ function preview() {
   const list = Array.from(sel).sort();
   const head = list.length === 1 ? "День: " + list.at(0) : "Дней: " + list.length + " (" + list.at(0) + " — " + list.at(-1) + ")";
   if (currentStatus !== "work") {
-    $("selectedInfo").textContent = head + " · " + STATUS_LABELS[currentStatus];
+    const extra = currentStatus === "vacation" && cfg.vacPay ? " · " + fR(cfg.vacPay) + "/день"
+      : currentStatus === "sick" && cfg.sickPay ? " · " + fR(cfg.sickPay) + "/день" : "";
+    $("selectedInfo").textContent = head + " · " + STATUS_LABELS[currentStatus] + extra;
     return;
   }
   const start = normalizeTime($("startInput").value);
@@ -277,13 +350,12 @@ function preview() {
   const t = start && end && hrs(start, end, lunch) ? sum(list, { status: "work", start: start, end: end, lunch: lunch }) : null;
   $("selectedInfo").textContent = t ? head + " · Будет: " + fH(t.h) + " ч · " + fR(t.pay) : head;
 }
-
 function cell(d) {
   const k = toK(d);
   const sh = shifts[k];
   const st = statusOf(sh);
   let cls = "day";
-  if (wknd(d)) cls += " weekend";
+  if (isRedDay(d)) cls += " weekend";
   if (sh) cls += st === "work" ? " worked" : " status-" + st;
   if (sel.has(k)) cls += " selected";
 
@@ -298,7 +370,8 @@ function cell(d) {
       el("span", "day-pay", fR(payOf(k, sh).pay))
     );
   } else if (sh) {
-    m.append(el("span", "status-badge", STATUS_LABELS[st]));
+    const p = payOf(k, sh).pay;
+    m.append(el("span", "status-badge", STATUS_LABELS[st] + (p > 0 ? " · " + fR(p) : "")));
   }
   if (sh && sh.note) {
     m.append(el("span", "day-note", sh.note));
@@ -336,6 +409,7 @@ function stop() {
   drag = null;
   $("marquee").hidden = true;
 }
+
 function bind(grid) {
   grid.addEventListener("pointerdown", function (e) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -418,6 +492,8 @@ function closeM() {
 function openSettings() {
   $("rateInput").value = String(cfg.rate);
   $("defaultLunchInput").value = String(cfg.lunch);
+  $("vacationPayInput").value = String(cfg.vacPay);
+  $("sickPayInput").value = String(cfg.sickPay);
   $("settingsNetInput").checked = cfg.net;
   const m = $("settingsModal");
   if (m.showModal) m.showModal();
@@ -428,6 +504,97 @@ function closeSettings() {
   const m = $("settingsModal");
   if (m.close) m.close();
   else m.removeAttribute("open");
+}
+
+function updatePaydayBadge() {
+  const badge = $("paydayBadge");
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const d = today.getDate();
+
+  let target;
+  let label;
+  if (d === 10) {
+    badge.hidden = false;
+    badge.textContent = "🎉 Сегодня день зарплаты!";
+    return;
+  }
+  if (d === 25) {
+    badge.hidden = false;
+    badge.textContent = "🎉 Сегодня день аванса!";
+    return;
+  }
+  if (d < 10) {
+    target = new Date(today.getFullYear(), today.getMonth(), 10);
+    label = "зарплаты";
+  } else if (d < 25) {
+    target = new Date(today.getFullYear(), today.getMonth(), 25);
+    label = "аванса";
+  } else {
+    target = new Date(today.getFullYear(), today.getMonth() + 1, 10);
+    label = "зарплаты";
+  }
+
+  const diff = Math.round((target - today) / 86400000);
+  badge.hidden = false;
+  badge.textContent = "До " + label + " осталось " + diff + " дн.";
+}
+function updateGoal(earnedGross) {
+  $("goalTitleInput").value = cfg.goalTitle;
+  $("goalTargetInput").value = cfg.goalTarget || "";
+  const target = Number(cfg.goalTarget) || 0;
+  const currentNet = applyTax(earnedGross);
+  if (target <= 0) {
+    $("goalFill").style.width = "0%";
+    $("goalText").textContent = "Укажите сумму цели, чтобы отслеживать прогресс копилки";
+    return;
+  }
+  const pct = Math.min(100, Math.max(0, Math.round((currentNet / target) * 100)));
+  $("goalFill").style.width = pct + "%";
+  $("goalText").textContent =
+    "Накоплено " + fR(earnedGross) + " из " + target.toLocaleString("ru-RU") + " ₽ (" + pct + "%)";
+}
+
+function updateRecords(keys) {
+  const card = $("recordsCard");
+  if (view === "year") {
+    card.hidden = true;
+    return;
+  }
+  let bestKey = "";
+  let bestPay = 0;
+  let streak = 0;
+  let maxStreak = 0;
+
+  for (const k of keys) {
+    const sh = shifts[k];
+    if (sh && statusOf(sh) === "work") {
+      const p = payOf(k, sh).pay;
+      if (p > bestPay) {
+        bestPay = p;
+        bestKey = k;
+      }
+      streak += 1;
+      if (streak > maxStreak) maxStreak = streak;
+    } else {
+      streak = 0;
+    }
+  }
+
+  const t = sum(keys);
+  if (!t.days) {
+    card.hidden = true;
+    return;
+  }
+
+  card.hidden = false;
+  const avg = t.pay / t.days;
+  card.innerHTML = "";
+  card.append(
+    el("span", "", "🏆 Лучший день: " + bestKey.split("-").reverse().join(".") + " (" + fR(bestPay) + ")"),
+    el("span", "", "🔥 Серия смен подряд: " + maxStreak + " дн."),
+    el("span", "", "📈 В среднем за смену: " + fR(avg))
+  );
 }
 
 function render() {
@@ -483,24 +650,86 @@ function render() {
     }
     $("calendar").replaceChildren(wrap);
   }
-
   const t = sum(keys);
-  $("summary").textContent = "Дней: " + t.days + " · Часов: " + fH(t.h) + " · Итого: " + fR(t.pay);
+  const bonus = bonusForKeys(keys);
+  const totalWithBonus = t.pay + bonus;
+
+  $("summary").textContent = "Дней: " + t.days + " · Часов: " + fH(t.h) + " · Итого: " + fR(totalWithBonus);
   $("payBreakdown").textContent =
     "Ставка: " + String(cfg.rate).replace(".", ",") + " ₽/ч · " +
-    "Обычные (1x): " + fH(t.reg) + " ч · Будни >8 ч (1.5x): " + fH(t.ot) + " ч · Выходные (2x): " + fH(t.wk) + " ч";
+    "Обычные (1x): " + fH(t.reg) + " ч · Будни >8 ч (1.5x): " + fH(t.ot) + " ч · Праздн./Вых. (2x): " + fH(t.wk) + " ч";
 
   const advEl = $("advanceBreakdown");
+  const bonusInp = $("bonusInput");
+  const forecastEl = $("forecastLine");
+
   if (view === "month") {
+    const mk = monthKey(cur);
+    bonusInp.disabled = false;
+    bonusInp.value = cfg.bonuses[mk] ? String(cfg.bonuses[mk]) : "";
+
     const firstHalf = keys.slice(0, 15);
     const secondHalf = keys.slice(15);
     advEl.hidden = false;
-    advEl.textContent = "Аванс (1–15): " + fR(sum(firstHalf).pay) + " · Остаток (16–конец): " + fR(sum(secondHalf).pay);
+    advEl.textContent = "Аванс (1–15): " + fR(sum(firstHalf).pay) + " · Остаток (16–конец): " + fR(sum(secondHalf).pay + bonus);
+
+    const todayStr = toK(new Date());
+    let remWeekdays = 0;
+    for (const k of keys) {
+      if (k > todayStr && !shifts[k] && !isRedDay(fromK(k))) remWeekdays += 1;
+    }
+    if (remWeekdays > 0 && cur.getFullYear() === new Date().getFullYear() && cur.getMonth() === new Date().getMonth()) {
+      forecastEl.hidden = false;
+      forecastEl.textContent = "Прогноз к концу месяца (+8 ч в будни): ~" + fR(totalWithBonus + remWeekdays * 8 * cfg.rate);
+    } else {
+      forecastEl.hidden = true;
+    }
   } else {
+    bonusInp.disabled = true;
+    bonusInp.value = bonus ? String(bonus) : "";
     advEl.hidden = true;
+    forecastEl.hidden = true;
   }
 
+  updatePaydayBadge();
+  updateGoal(totalWithBonus);
+  updateRecords(keys);
   syncSel();
+}
+
+function buildTextReport() {
+  const y = cur.getFullYear();
+  const m = cur.getMonth();
+  const keys = new Array();
+  if (view === "month") {
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d += 1) keys.push(toK(new Date(y, m, d)));
+  } else if (view === "week") {
+    const s = new Date(cur);
+    s.setDate(cur.getDate() - mon(cur));
+    for (let i = 0; i < 7; i += 1) {
+      const dt = new Date(s);
+      dt.setDate(s.getDate() + i);
+      keys.push(toK(dt));
+    }
+  } else {
+    for (let i = 0; i < 12; i += 1) {
+      for (let d = 1; d <= new Date(y, i + 1, 0).getDate(); d += 1) keys.push(toK(new Date(y, i, d)));
+    }
+  }
+
+  const t = sum(keys);
+  const bonus = bonusForKeys(keys);
+  const lines = new Array(
+    "📅 Отчёт: " + $("title").textContent,
+    "Отработано смен: " + t.days,
+    "Всего часов: " + fH(t.h) + " ч",
+    "• Обычные (1x): " + fH(t.reg) + " ч",
+    "• Переработка будни (1.5x): " + fH(t.ot) + " ч",
+    "• Выходные и праздники (2x): " + fH(t.wk) + " ч"
+  );
+  if (bonus) lines.push("Премия / вычет: " + fR(bonus));
+  lines.push("💰 Итого" + (cfg.net ? " (на руки)" : "") + ": " + fR(t.pay + bonus));
+  return lines.join("\n");
 }
 
 function setView(v) {
@@ -525,6 +754,7 @@ $("nextBtn").addEventListener("click", function () { step(1); });
 $("openModalBtn").addEventListener("click", openM);
 $("settingsBtn").addEventListener("click", openSettings);
 $("closeSettingsBtn").addEventListener("click", closeSettings);
+$("replayIntroBtn").addEventListener("click", function () { playIntro(true); });
 
 $("themeBtn").addEventListener("click", function () {
   cfg.dark = !cfg.dark;
@@ -534,6 +764,27 @@ $("themeBtn").addEventListener("click", function () {
 
 $("netToggle").addEventListener("change", function () {
   cfg.net = $("netToggle").checked;
+  saveCfg();
+  render();
+});
+
+$("bonusInput").addEventListener("input", function () {
+  if (view !== "month") return;
+  const val = Number($("bonusInput").value) || 0;
+  const mk = monthKey(cur);
+  if (val === 0) delete cfg.bonuses[mk];
+  else cfg.bonuses[mk] = val;
+  saveCfg();
+  render();
+});
+
+$("goalTitleInput").addEventListener("input", function () {
+  cfg.goalTitle = $("goalTitleInput").value;
+  saveCfg();
+});
+
+$("goalTargetInput").addEventListener("input", function () {
+  cfg.goalTarget = Math.max(0, Number($("goalTargetInput").value) || 0);
   saveCfg();
   render();
 });
@@ -575,7 +826,6 @@ $("clearBtn").addEventListener("click", function () {
   closeM();
   render();
 });
-
 $("hoursForm").addEventListener("submit", function (e) {
   e.preventDefault();
   const note = $("noteInput").value.trim();
@@ -611,21 +861,52 @@ $("hoursForm").addEventListener("submit", function (e) {
   closeM();
   render();
 });
+
 $("settingsForm").addEventListener("submit", function (e) {
   e.preventDefault();
   const rawRate = Number(String($("rateInput").value).replace(",", "."));
   const rawLunch = Math.max(0, Number($("defaultLunchInput").value) || 0);
+  const rawVac = Math.max(0, Number($("vacationPayInput").value) || 0);
+  const rawSick = Math.max(0, Number($("sickPayInput").value) || 0);
   if (!(rawRate > 0)) {
     alert("Укажите корректную ставку больше 0.");
     return;
   }
   cfg.rate = rawRate;
   cfg.lunch = rawLunch;
+  cfg.vacPay = rawVac;
+  cfg.sickPay = rawSick;
   cfg.net = $("settingsNetInput").checked;
   saveCfg();
   applyTheme();
   closeSettings();
   render();
+});
+
+$("shareSummaryBtn").addEventListener("click", function () {
+  $("summaryTextarea").value = buildTextReport();
+  const m = $("summaryModal");
+  if (m.showModal) m.showModal();
+  else m.setAttribute("open", "");
+});
+
+$("copySummaryBtn").addEventListener("click", function () {
+  const txt = $("summaryTextarea").value;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function () {
+      alert("Сводка скопирована! Вставьте её в WhatsApp или Telegram.");
+    });
+  } else {
+    $("summaryTextarea").select();
+    document.execCommand("copy");
+    alert("Сводка скопирована!");
+  }
+});
+
+$("closeSummaryBtn").addEventListener("click", function () {
+  const m = $("summaryModal");
+  if (m.close) m.close();
+  else m.removeAttribute("open");
 });
 
 $("exportBtn").addEventListener("click", function () {
@@ -657,10 +938,7 @@ $("importFile").addEventListener("change", function (e) {
       shifts = nextShifts;
       save();
       if (data.settings && typeof data.settings === "object") {
-        if (Number(data.settings.rate) > 0) cfg.rate = Number(data.settings.rate);
-        if (data.settings.lunch !== undefined) cfg.lunch = Math.max(0, Number(data.settings.lunch) || 0);
-        cfg.net = Boolean(data.settings.net);
-        cfg.dark = Boolean(data.settings.dark);
+        Object.assign(cfg, data.settings);
         saveCfg();
         applyTheme();
       }
@@ -675,11 +953,14 @@ $("importFile").addEventListener("change", function (e) {
 });
 
 window.addEventListener("keydown", function (e) {
-  if ($("hoursModal").hasAttribute("open") || $("settingsModal").hasAttribute("open")) return;
+  const anyOpen = ["hoursModal", "settingsModal", "summaryModal"].some(function (id) {
+    return $(id).hasAttribute("open");
+  });
+  if (anyOpen) return;
   if (e.key === "Enter" && sel.size) openM();
   if (e.key === "Escape" && sel.size) { sel.clear(); syncSel(); }
 });
 
 applyTheme();
-startIntro();
+playIntro(false);
 render();

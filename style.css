@@ -191,10 +191,10 @@ body {
   backdrop-filter: blur(8px);
   box-shadow: none;
 }
+
 .intro-skip:hover {
   background: rgba(255, 255, 255, 0.24);
 }
-
 .app {
   max-width: 960px;
   margin: 0 auto;
@@ -335,10 +335,19 @@ button.active:hover {
   color: rgba(255, 255, 255, 0.9);
 }
 
-.advance-breakdown {
-  margin: 8px 0 0;
+.stats-extra {
+  margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.22);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.advance-breakdown {
+  margin: 0;
   font-size: 13.5px;
   font-weight: 600;
   color: #ffffff;
@@ -346,6 +355,148 @@ button.active:hover {
 
 .advance-breakdown[hidden] {
   display: none;
+}
+
+.payday-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.payday-badge[hidden] {
+  display: none;
+}
+
+.stats-bottom {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.bonus-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.bonus-box input {
+  width: 96px;
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  text-align: right;
+}
+
+.bonus-box input::placeholder {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.bonus-box input:focus {
+  outline: none;
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.forecast-line {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.forecast-line[hidden] {
+  display: none;
+}
+
+.goal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 14px;
+}
+
+.goal-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.goal-title {
+  flex: 1;
+  min-width: 180px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.goal-target-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.goal-target-wrap input {
+  width: 96px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  text-align: right;
+}
+
+.goal-track {
+  height: 10px;
+  background: var(--tabs-bg);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.goal-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #10b981 0%, #2563eb 100%);
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.goal-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .hint {
@@ -380,6 +531,7 @@ button.active:hover {
 .selection-bar[hidden] {
   display: none;
 }
+
 .weekdays,
 .days-grid {
   display: grid;
@@ -415,7 +567,7 @@ button.active:hover {
 }
 
 .day {
-  min-height: 104px;
+  min-height: 106px;
   padding: 10px;
   border: 1.5px solid var(--border);
   border-radius: 14px;
@@ -493,6 +645,7 @@ button.active:hover {
 .day.status-dayoff .status-badge {
   color: var(--off-text);
 }
+
 .day.selected {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
@@ -605,14 +758,33 @@ button.active:hover {
   color: #ffffff;
   font-weight: 700;
 }
+
+.records-card {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.records-card[hidden] {
+  display: none;
+}
+
 .backup-bar {
-  margin-top: 20px;
+  margin-top: 16px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
 }
-
 dialog {
   border: none;
   border-radius: 20px;
@@ -636,13 +808,15 @@ dialog::backdrop {
 }
 
 #hoursForm,
-#settingsForm {
+#settingsForm,
+.summary-dialog {
   display: grid;
   gap: 14px;
 }
 
 #hoursForm h2,
-#settingsForm h2 {
+#settingsForm h2,
+.summary-dialog h2 {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
@@ -716,15 +890,15 @@ dialog::backdrop {
   font-weight: 600;
   color: var(--text);
 }
-
 #hoursForm input,
 #settingsForm input[type="text"],
-#settingsForm input[type="number"] {
+#settingsForm input[type="number"],
+.summary-dialog textarea {
   width: 100%;
   padding: 10px 12px;
   border: 1.5px solid var(--border);
   border-radius: 10px;
-  font-size: 16px;
+  font-size: 15px;
   font-family: inherit;
   color: var(--text);
   background: var(--surface-soft);
@@ -738,7 +912,8 @@ dialog::backdrop {
 }
 
 #hoursForm input:focus,
-#settingsForm input:focus {
+#settingsForm input:focus,
+.summary-dialog textarea:focus {
   outline: none;
   border-color: var(--primary);
   background: var(--surface);

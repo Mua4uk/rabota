@@ -64,7 +64,7 @@
       document.getElementById("appleIcon").href = url;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
   <div id="introOverlay" class="intro-overlay">
@@ -92,7 +92,8 @@
           <button type="button" data-view="month" class="active">Месяц</button>
           <button type="button" data-view="week">Неделя</button>
         </div>
-        <button id="settingsBtn" type="button" aria-label="Настройки ставки" title="Настройки ставки">⚙️</button>
+        <button id="replayIntroBtn" type="button" aria-label="Повторить заставку" title="Повторить заставку">🎬</button>
+        <button id="settingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙️</button>
         <button id="themeBtn" type="button" aria-label="Сменить тему" title="Сменить тему">🌙</button>
       </div>
     </header>
@@ -106,7 +107,32 @@
         </label>
       </div>
       <p id="payBreakdown" class="pay-breakdown"></p>
-      <p id="advanceBreakdown" class="advance-breakdown"></p>
+      <div class="stats-extra">
+        <p id="advanceBreakdown" class="advance-breakdown"></p>
+        <span id="paydayBadge" class="payday-badge"></span>
+      </div>
+      <div class="stats-bottom">
+        <label class="bonus-box">
+          <span>Премия / вычет (₽):</span>
+          <input id="bonusInput" type="number" inputmode="numeric" step="100" placeholder="0">
+        </label>
+        <p id="forecastLine" class="forecast-line"></p>
+      </div>
+    </div>
+
+    <div class="goal-card">
+      <div class="goal-top">
+        <input id="goalTitleInput" class="goal-title" type="text" maxlength="32" placeholder="🎯 Цель (например: На отпуск)">
+        <div class="goal-target-wrap">
+          <span>Цель:</span>
+          <input id="goalTargetInput" type="number" inputmode="numeric" min="0" step="1000" placeholder="80000">
+          <span>₽</span>
+        </div>
+      </div>
+      <div class="goal-track">
+        <div id="goalFill" class="goal-fill"></div>
+      </div>
+      <p id="goalText" class="goal-text"></p>
     </div>
 
     <p class="hint"><b>ПК:</b> обведите дни рамкой. <b>Телефон:</b> листайте как обычно; зажмите день на 0,3 с и ведите для рамки. Клик снимает или добавляет день.</p>
@@ -121,7 +147,10 @@
 
     <section id="calendar"></section>
 
+    <section id="recordsCard" class="records-card"></section>
+
     <footer class="backup-bar">
+      <button id="shareSummaryBtn" type="button" class="active">📊 Сводка для WhatsApp / Telegram</button>
       <button id="exportBtn" type="button">💾 Скачать копию</button>
       <button id="importBtn" type="button">📂 Загрузить копию</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden>
@@ -129,7 +158,6 @@
   </main>
 
   <div id="marquee" class="marquee" hidden></div>
-
   <dialog id="hoursModal">
     <form id="hoursForm" method="dialog">
       <h2>Отметка дня</h2>
@@ -183,6 +211,12 @@
       <label>Обед по умолчанию (мин)
         <input id="defaultLunchInput" type="number" inputmode="numeric" min="0" max="360" step="5" required>
       </label>
+      <label>Оплата дня отпуска (₽, 0 если не считать)
+        <input id="vacationPayInput" type="number" inputmode="numeric" min="0" step="50" value="0">
+      </label>
+      <label>Оплата дня больничного (₽, 0 если не считать)
+        <input id="sickPayInput" type="number" inputmode="numeric" min="0" step="50" value="0">
+      </label>
       <label class="checkbox-row">
         <input id="settingsNetInput" type="checkbox">
         <span>Вычитать НДФЛ 13% (показывать на руки)</span>
@@ -194,6 +228,17 @@
     </form>
   </dialog>
 
-  <script src="script.js?v=26"></script>
+  <dialog id="summaryModal">
+    <div class="summary-dialog">
+      <h2>Сводка за период</h2>
+      <textarea id="summaryTextarea" rows="8" readonly></textarea>
+      <div class="actions">
+        <button id="copySummaryBtn" type="button" class="active">📋 Скопировать</button>
+        <button id="closeSummaryBtn" type="button">Закрыть</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="script.js?v=30"></script>
 </body>
 </html>
