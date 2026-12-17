@@ -18,6 +18,63 @@ function $(id) {
   return document.getElementById(id);
 }
 
+function startIntro() {
+  const overlay = $("introOverlay");
+  if (!overlay) return;
+  try {
+    if (sessionStorage.getItem("marina_intro_seen")) {
+      overlay.remove();
+      return;
+    }
+    sessionStorage.setItem("marina_intro_seen", "1");
+  } catch {}
+
+  const slides = new Array(
+    "Привет Марин 👋",
+    "Устала наверное так работать...",
+    "Но ничего, ЗП будет огромная 😁"
+  );
+  let idx = 0;
+  let timer = null;
+
+  function finish() {
+    clearTimeout(timer);
+    overlay.classList.add("hidden");
+    setTimeout(function () {
+      overlay.remove();
+    }, 650);
+  }
+
+  function showSlide(i) {
+    if (i >= slides.length) {
+      finish();
+      return;
+    }
+    idx = i;
+    const textEl = $("introText");
+    textEl.style.animation = "none";
+    void textEl.offsetWidth;
+    textEl.style.animation = "";
+    textEl.textContent = slides.at(i);
+
+    const bar = $("bar" + i);
+    if (bar) {
+      bar.style.transition = "none";
+      bar.style.width = "0%";
+      void bar.offsetWidth;
+      bar.style.transition = "width 5s linear";
+      bar.style.width = "100%";
+    }
+
+    timer = setTimeout(function () {
+      showSlide(i + 1);
+    }, 5000);
+  }
+
+  $("skipIntroBtn").addEventListener("click", finish);
+  showSlide(0);
+}
+
 function maskTimeInput(inp) {
   const digits = inp.value.replace(/\D/g, "").slice(0, 4);
   if (digits.length > 2) inp.value = digits.slice(0, 2) + ":" + digits.slice(2);
@@ -261,7 +318,7 @@ function openM() {
   const m = $("hoursModal");
   const sh = shifts[first];
   $("startInput").value = sh ? sh.start : "08:00";
-  $("endInput").value = sh ? sh.end : "";
+  $("endInput").value = sh ? sh.end : "19:00";
   $("lunchInput").value = sh ? lunchOf(sh) : DEFAULT_LUNCH;
   preview();
   if (m.showModal) m.showModal();
@@ -405,4 +462,5 @@ window.addEventListener("keydown", function (e) {
   if (e.key === "Escape" && sel.size) { sel.clear(); syncSel(); }
 });
 
+startIntro();
 render();

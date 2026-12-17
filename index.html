@@ -64,9 +64,21 @@
       document.getElementById("appleIcon").href = url;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
+  <div id="introOverlay" class="intro-overlay">
+    <div class="intro-bars">
+      <div class="intro-bar"><span id="bar0"></span></div>
+      <div class="intro-bar"><span id="bar1"></span></div>
+      <div class="intro-bar"><span id="bar2"></span></div>
+    </div>
+    <div class="intro-stage">
+      <p id="introText" class="intro-text"></p>
+    </div>
+    <button id="skipIntroBtn" type="button" class="intro-skip">Пропустить →</button>
+  </div>
+
   <main class="app">
     <header class="toolbar">
       <div class="group nav-group">
@@ -107,10 +119,10 @@
       <p id="selectedInfo"></p>
       <div class="time-row">
         <label>Начало
-          <input id="startInput" class="time-text" type="text" inputmode="numeric" maxlength="5" placeholder="Укажите время" value="Укажите время" required>
+          <input id="startInput" class="time-text" type="text" inputmode="numeric" maxlength="5" placeholder="08:00" value="08:00" required>
         </label>
         <label>Конец
-          <input id="endInput" class="time-text" type="text" inputmode="numeric" maxlength="5" placeholder="Укажите время" value="укажите время" required>
+          <input id="endInput" class="time-text" type="text" inputmode="numeric" maxlength="5" placeholder="19:00" value="19:00" required>
         </label>
       </div>
       <label>Обед (мин, не оплачивается) <input id="lunchInput" type="number" inputmode="numeric" min="0" max="360" step="5" value="60" required></label>
@@ -122,6 +134,6 @@
     </form>
   </dialog>
 
-  <script src="script.js?v=21"></script>
+  <script src="script.js?v=22"></script>
 </body>
 </html>
