@@ -1,20 +1,64 @@
 :root {
   --bg: #f1f5f9;
   --surface: #ffffff;
+  --surface-soft: #f8fafc;
   --text: #0f172a;
   --text-muted: #64748b;
   --border: #e2e8f0;
+  --tabs-bg: #e2e8f0;
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --primary-soft: #eff6ff;
+  --primary-text: #1e40af;
   --worked-bg: #ecfdf5;
   --worked-border: #34d399;
   --worked-text: #065f46;
   --weekend-bg: #fef2f2;
+  --weekend-border: #fecaca;
   --weekend-text: #dc2626;
+  --vac-bg: #fffbeb;
+  --vac-border: #fcd34d;
+  --vac-text: #92400e;
+  --sick-bg: #fef2f2;
+  --sick-border: #fca5a5;
+  --sick-text: #991b1b;
+  --off-bg: #f3e8ff;
+  --off-border: #d8b4fe;
+  --off-text: #6b21a8;
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
   --shadow-md: 0 4px 14px -2px rgba(15, 23, 42, 0.08);
   --radius: 16px;
+}
+
+body.dark {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-soft: #1e293b;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border: #1e293b;
+  --tabs-bg: #1e293b;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --primary-soft: rgba(59, 130, 246, 0.18);
+  --primary-text: #93c5fd;
+  --worked-bg: rgba(16, 185, 129, 0.14);
+  --worked-border: #059669;
+  --worked-text: #6ee7b7;
+  --weekend-bg: rgba(239, 68, 68, 0.1);
+  --weekend-border: rgba(248, 113, 113, 0.28);
+  --weekend-text: #fca5a5;
+  --vac-bg: rgba(245, 158, 11, 0.15);
+  --vac-border: #d97706;
+  --vac-text: #fcd34d;
+  --sick-bg: rgba(239, 68, 68, 0.16);
+  --sick-border: #dc2626;
+  --sick-text: #fca5a5;
+  --off-bg: rgba(168, 85, 247, 0.16);
+  --off-border: #9333ea;
+  --off-text: #d8b4fe;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 * {
@@ -28,13 +72,14 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.4;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
-/* Приветственное мини-видео (заставка) */
 .intro-overlay {
   position: fixed;
   inset: 0;
   z-index: 100;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -49,6 +94,44 @@ body {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+}
+.money-rain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.money-item {
+  position: absolute;
+  top: -60px;
+  user-select: none;
+  animation: moneyFall linear forwards;
+}
+
+@keyframes moneyFall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(112vh) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+.intro-bars,
+.intro-stage,
+.intro-skip {
+  position: relative;
+  z-index: 2;
 }
 
 .intro-bars {
@@ -91,22 +174,10 @@ body {
 }
 
 @keyframes slideFade {
-  0% {
-    opacity: 0;
-    transform: translateY(22px) scale(0.96);
-  }
-  12% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  88% {
-    opacity: 1;
-    transform: translateY(0) scale(1.03);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-16px) scale(1.04);
-  }
+  0% { opacity: 0; transform: translateY(22px) scale(0.96); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  88% { opacity: 1; transform: translateY(0) scale(1.03); }
+  100% { opacity: 0; transform: translateY(-16px) scale(1.04); }
 }
 
 .intro-skip {
@@ -120,7 +191,6 @@ body {
   backdrop-filter: blur(8px);
   box-shadow: none;
 }
-
 .intro-skip:hover {
   background: rgba(255, 255, 255, 0.24);
 }
@@ -136,7 +206,7 @@ body {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   margin-bottom: 18px;
 }
 
@@ -144,6 +214,11 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.toolbar-right {
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 h1 {
@@ -169,7 +244,7 @@ button {
 }
 
 button:hover {
-  background: #f8fafc;
+  background: var(--surface-soft);
 }
 
 button:active {
@@ -177,7 +252,7 @@ button:active {
 }
 
 .view-tabs {
-  background: #e2e8f0;
+  background: var(--tabs-bg);
   padding: 4px;
   border-radius: 13px;
   gap: 4px;
@@ -196,7 +271,7 @@ button:active {
 .view-tabs button.active {
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
 }
 
 button.active {
@@ -209,7 +284,6 @@ button.active {
 button.active:hover {
   background: var(--primary-hover);
 }
-
 .stats-card {
   background: linear-gradient(135deg, #059669 0%, #047857 100%);
   color: #ffffff;
@@ -219,17 +293,59 @@ button.active:hover {
   margin-bottom: 14px;
 }
 
+.stats-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
 .summary {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
+.tax-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tax-switch input {
+  width: 15px;
+  height: 15px;
+  accent-color: #ffffff;
+  cursor: pointer;
+}
+
 .pay-breakdown {
   margin: 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.advance-breakdown {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.advance-breakdown[hidden] {
+  display: none;
 }
 
 .hint {
@@ -253,19 +369,17 @@ button.active:hover {
   gap: 10px;
   margin-bottom: 14px;
   padding: 12px 16px;
-  border: 1.5px solid #93c5fd;
+  border: 1.5px solid var(--primary);
   border-radius: 14px;
-  background: rgba(239, 246, 255, 0.96);
-  backdrop-filter: blur(8px);
+  background: var(--surface);
   box-shadow: var(--shadow-md);
   font-weight: 600;
-  color: #1e3a8a;
+  color: var(--primary-text);
 }
 
 .selection-bar[hidden] {
   display: none;
 }
-
 .weekdays,
 .days-grid {
   display: grid;
@@ -301,7 +415,7 @@ button.active:hover {
 }
 
 .day {
-  min-height: 100px;
+  min-height: 104px;
   padding: 10px;
   border: 1.5px solid var(--border);
   border-radius: 14px;
@@ -316,7 +430,6 @@ button.active:hover {
 }
 
 .day:hover:not(.empty) {
-  border-color: #cbd5e1;
   transform: translateY(-1px);
 }
 
@@ -327,7 +440,7 @@ button.active:hover {
 
 .day.weekend {
   background: var(--weekend-bg);
-  border-color: #fecaca;
+  border-color: var(--weekend-border);
 }
 
 .day.weekend strong {
@@ -337,7 +450,7 @@ button.active:hover {
 .day.empty {
   background: transparent;
   border-style: dashed;
-  border-color: #cbd5e1;
+  border-color: var(--border);
   box-shadow: none;
   cursor: default;
 }
@@ -351,9 +464,38 @@ button.active:hover {
   color: var(--worked-text);
 }
 
+.day.status-vacation {
+  background: var(--vac-bg);
+  border-color: var(--vac-border);
+}
+
+.day.status-vacation strong,
+.day.status-vacation .status-badge {
+  color: var(--vac-text);
+}
+
+.day.status-sick {
+  background: var(--sick-bg);
+  border-color: var(--sick-border);
+}
+
+.day.status-sick strong,
+.day.status-sick .status-badge {
+  color: var(--sick-text);
+}
+
+.day.status-dayoff {
+  background: var(--off-bg);
+  border-color: var(--off-border);
+}
+
+.day.status-dayoff strong,
+.day.status-dayoff .status-badge {
+  color: var(--off-text);
+}
 .day.selected {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
   background: var(--primary-soft);
 }
 
@@ -363,7 +505,8 @@ button.active:hover {
   gap: 3px;
 }
 
-.hours {
+.hours,
+.status-badge {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--worked-text);
@@ -375,10 +518,18 @@ button.active:hover {
   align-self: flex-start;
   padding: 2px 6px;
   border-radius: 6px;
-  background: rgba(16, 185, 129, 0.15);
+  background: rgba(16, 185, 129, 0.16);
   font-size: 12px;
   font-weight: 700;
-  color: #047857;
+  color: var(--worked-text);
+}
+
+.day-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .marquee {
@@ -437,13 +588,39 @@ button.active:hover {
   font-weight: 700;
 }
 
+.mini-day.status-vacation {
+  background: #f59e0b;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.mini-day.status-sick {
+  background: #ef4444;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.mini-day.status-dayoff {
+  background: #a855f7;
+  color: #ffffff;
+  font-weight: 700;
+}
+.backup-bar {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
 dialog {
   border: none;
   border-radius: 20px;
   padding: 24px;
-  width: min(390px, calc(100vw - 24px));
+  width: min(410px, calc(100vw - 24px));
   background: var(--surface);
-  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+  color: var(--text);
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.45);
 }
 
 dialog[open] {
@@ -454,29 +631,75 @@ dialog[open] {
 }
 
 dialog::backdrop {
-  background: rgba(15, 23, 42, 0.5);
+  background: rgba(15, 23, 42, 0.55);
   backdrop-filter: blur(4px);
 }
 
-#hoursForm {
+#hoursForm,
+#settingsForm {
   display: grid;
   gap: 14px;
 }
 
-#hoursForm h2 {
+#hoursForm h2,
+#settingsForm h2 {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
 }
 
-#hoursForm p {
+.modal-info {
   margin: 0;
   padding: 8px 12px;
   background: var(--primary-soft);
   border-radius: 10px;
   font-size: 13.5px;
   font-weight: 600;
-  color: #1e40af;
+  color: var(--primary-text);
+}
+
+.status-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.status-btn {
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.status-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.work-fields {
+  display: grid;
+  gap: 12px;
+}
+
+.work-fields[hidden] {
+  display: none;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.preset-btn {
+  padding: 8px 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--primary-text);
+  background: var(--primary-soft);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .time-row {
@@ -485,7 +708,8 @@ dialog::backdrop {
   gap: 10px;
 }
 
-#hoursForm label {
+#hoursForm label,
+#settingsForm label {
   display: grid;
   gap: 6px;
   font-size: 13.5px;
@@ -493,14 +717,17 @@ dialog::backdrop {
   color: var(--text);
 }
 
-#hoursForm input {
+#hoursForm input,
+#settingsForm input[type="text"],
+#settingsForm input[type="number"] {
   width: 100%;
   padding: 10px 12px;
   border: 1.5px solid var(--border);
   border-radius: 10px;
   font-size: 16px;
   font-family: inherit;
-  background: #f8fafc;
+  color: var(--text);
+  background: var(--surface-soft);
 }
 
 #hoursForm input.time-text {
@@ -510,17 +737,31 @@ dialog::backdrop {
   letter-spacing: 0.04em;
 }
 
-#hoursForm input:focus {
+#hoursForm input:focus,
+#settingsForm input:focus {
   outline: none;
   border-color: var(--primary);
-  background: #fff;
+  background: var(--surface);
+}
+
+#settingsForm label.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.checkbox-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .actions button {
@@ -529,9 +770,9 @@ dialog::backdrop {
 }
 
 .btn-danger {
-  color: #dc2626;
-  border-color: #fecaca;
-  background: #fef2f2;
+  color: var(--weekend-text);
+  border-color: var(--weekend-border);
+  background: var(--weekend-bg);
 }
 
 @media (max-width: 600px) {
@@ -553,7 +794,7 @@ dialog::backdrop {
   }
 
   .day {
-    min-height: 78px;
+    min-height: 82px;
     padding: 6px 4px;
     border-radius: 10px;
   }
@@ -562,7 +803,8 @@ dialog::backdrop {
     font-size: 14px;
   }
 
-  .hours {
+  .hours,
+  .status-badge {
     font-size: 10px;
   }
 
