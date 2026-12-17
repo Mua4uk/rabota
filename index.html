@@ -6,7 +6,7 @@
   <title>График работы</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="График">
-  <meta name="theme-color" content="#3287b5">
+  <meta name="theme-color" content="#059669">
   <link id="appIcon" rel="icon" type="image/png">
   <link id="appleIcon" rel="apple-touch-icon">
   <script>
@@ -64,32 +64,35 @@
       document.getElementById("appleIcon").href = url;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
   <main class="app">
     <header class="toolbar">
-      <div class="group">
-        <button id="prevBtn" type="button">←</button>
+      <div class="group nav-group">
+        <button id="prevBtn" type="button" aria-label="Назад">←</button>
         <h1 id="title"></h1>
-        <button id="nextBtn" type="button">→</button>
+        <button id="nextBtn" type="button" aria-label="Вперёд">→</button>
       </div>
-      <div class="group">
+      <div class="group view-tabs">
         <button type="button" data-view="year">Год</button>
         <button type="button" data-view="month" class="active">Месяц</button>
         <button type="button" data-view="week">Неделя</button>
       </div>
     </header>
 
-    <p id="summary" class="summary"></p>
-    <p id="payBreakdown" class="pay-breakdown"></p>
-    <p class="hint">ПК: обведите рамкой. Телефон: листайте как обычно; зажмите день на 0,3 с и ведите для рамки. Тап добавляет или убирает день.</p>
+    <div class="stats-card">
+      <p id="summary" class="summary"></p>
+      <p id="payBreakdown" class="pay-breakdown"></p>
+    </div>
+
+    <p class="hint"><b>ПК:</b> обведите дни рамкой. <b>Телефон:</b> листайте как обычно; зажмите день на 0,3 с и ведите для рамки. Клик снимает или добавляет день.</p>
 
     <div id="selectionBar" class="selection-bar" hidden>
       <span id="selectionCount"></span>
       <div class="group">
         <button id="openModalBtn" type="button" class="active">Указать время</button>
-        <button id="unselectBtn" type="button">Снять выделение</button>
+        <button id="unselectBtn" type="button">Снять</button>
       </div>
     </div>
 
@@ -100,19 +103,25 @@
 
   <dialog id="hoursModal">
     <form id="hoursForm" method="dialog">
-      <h2>Время работы</h2>
+      <h2>Время смены</h2>
       <p id="selectedInfo"></p>
-      <label>С <input id="startInput" type="time" value="08:00" required></label>
-      <label>До <input id="endInput" type="time" value="19:00" required></label>
-      <label>Обед (мин, не оплачивается) <input id="lunchInput" type="number" min="0" max="360" step="5" value="60" required></label>
+      <div class="time-row">
+        <label>Начало
+          <input id="startInput" class="time-text" type="text" inputmode="numeric" maxlength="5" placeholder="Укажите время" value="Укажите время" required>
+        </label>
+        <label>Конец
+          <input id="endInput" class="time-text" type="text" inputmode="numeric" maxlength="5" placeholder="Укажите время" value="укажите время" required>
+        </label>
+      </div>
+      <label>Обед (мин, не оплачивается) <input id="lunchInput" type="number" inputmode="numeric" min="0" max="360" step="5" value="60" required></label>
       <div class="actions">
         <button type="submit" class="active">Сохранить</button>
-        <button id="clearBtn" type="button">Очистить дни</button>
+        <button id="clearBtn" type="button" class="btn-danger">Очистить</button>
         <button id="cancelBtn" type="button">Отмена</button>
       </div>
     </form>
   </dialog>
 
-  <script src="script.js?v=17"></script>
+  <script src="script.js?v=21"></script>
 </body>
 </html>
