@@ -144,12 +144,12 @@ function buildSlides() {
   const h = now.getHours();
   const mmdd = String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
 
-  let first = "Привет Марин 👋";
-  if (mmdd === "03-08") first = "С 8 Марта, Марин! 🌷✨";
-  else if (mmdd === "12-31" || mmdd === "01-01") first = "С Новым годом, Марин! 🎄🥂";
-  else if (h >= 5 && h < 12) first = "Доброе утро, Марин! ☀️";
-  else if (h >= 12 && h < 18) first = "Добрый день, Марин! 👋";
-  else first = "Добрый вечер, Марин! 🌙";
+  let first = "Привет Марина 👋";
+  if (mmdd === "03-08") first = "С 8 Марта, Марина! 🌷✨";
+  else if (mmdd === "12-31" || mmdd === "01-01") first = "С Новым годом, Марина! 🎄🥂";
+  else if (h >= 5 && h < 12) first = "Доброе утро, Марина! ☀️";
+  else if (h >= 12 && h < 18) first = "Добрый день, Марина! 👋";
+  else first = "Добрый вечер, Марина! 🌙";
 
   return new Array(
     first,
@@ -718,7 +718,7 @@ function updateFatigue(keys) {
   const t = sum(keys);
   if (maxStreak >= 6) {
     banner.hidden = false;
-    banner.textContent = "💛 Марин, в этом периоде " + maxStreak + " смен подряд без выходных! Обязательно выспись и отдохни.";
+    banner.textContent = "💛 Марина, в этом периоде " + maxStreak + " смен подряд без выходных! Обязательно выспись и отдохни.";
   } else if (t.ot >= 30 || hardCount >= 4) {
     banner.hidden = false;
     banner.textContent = "💛 Накопилось много переработок и тяжёлых смен — не забывай беречь себя и отдыхать!";
