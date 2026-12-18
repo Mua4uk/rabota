@@ -64,9 +64,18 @@
       document.getElementById("appleIcon").href = url;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=41">
 </head>
 <body>
+  <div id="pinOverlay" class="pin-overlay" hidden>
+    <div class="pin-box">
+      <h2>🔒 Введите PIN-код</h2>
+      <p id="pinHint">Доступ к личному графику</p>
+      <input id="pinEntryInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+      <button id="pinUnlockBtn" type="button" class="active">Войти</button>
+    </div>
+  </div>
+
   <div id="introOverlay" class="intro-overlay">
     <div id="moneyRain" class="money-rain" aria-hidden="true"></div>
     <div class="intro-bars">
@@ -79,12 +88,14 @@
     </div>
     <button id="skipIntroBtn" type="button" class="intro-skip">Пропустить →</button>
   </div>
+
   <main class="app">
     <header class="toolbar">
       <div class="group nav-group">
         <button id="prevBtn" type="button" aria-label="Назад">←</button>
         <h1 id="title"></h1>
         <button id="nextBtn" type="button" aria-label="Вперёд">→</button>
+        <button id="todayBtn" type="button" title="Вернуться в сегодня">📍</button>
       </div>
       <div class="group toolbar-right">
         <div class="group view-tabs">
@@ -92,6 +103,7 @@
           <button type="button" data-view="month" class="active">Месяц</button>
           <button type="button" data-view="week">Неделя</button>
         </div>
+        <button id="privacyBtn" type="button" aria-label="Скрыть суммы" title="Скрыть/показать суммы">👁️</button>
         <button id="replayIntroBtn" type="button" aria-label="Повторить заставку" title="Повторить заставку">🎬</button>
         <button id="settingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙️</button>
         <button id="themeBtn" type="button" aria-label="Сменить тему" title="Сменить тему">🌙</button>
@@ -107,18 +119,34 @@
         </label>
       </div>
       <p id="payBreakdown" class="pay-breakdown"></p>
-      <div class="stats-extra">
-        <p id="advanceBreakdown" class="advance-breakdown"></p>
+
+      <div id="advanceRow" class="stats-extra">
+        <div class="advance-group">
+          <p id="advanceBreakdown" class="advance-breakdown"></p>
+          <div class="paid-checks">
+            <label><input id="advPaidCheck" type="checkbox"> Аванс получен</label>
+            <label><input id="salPaidCheck" type="checkbox"> ЗП получена</label>
+          </div>
+        </div>
         <span id="paydayBadge" class="payday-badge"></span>
       </div>
-      <div class="stats-bottom">
-        <label class="bonus-box">
-          <span>Премия / вычет (₽):</span>
-          <input id="bonusInput" type="number" inputmode="numeric" step="100" placeholder="0">
-        </label>
-        <p id="forecastLine" class="forecast-line"></p>
-      </div>
     </div>
+    <div id="liveShiftCard" class="live-shift-card" hidden>
+      <div class="live-top">
+        <span class="live-badge">🟢 На работе</span>
+        <span id="liveEarned" class="live-earned"></span>
+      </div>
+      <div class="live-track">
+        <div id="liveFill" class="live-fill"></div>
+      </div>
+      <div class="live-bottom">
+        <span id="livePassed"></span>
+        <span id="liveLeft"></span>
+      </div>
+      <p id="liveCareTip" class="live-care-tip"></p>
+    </div>
+
+    <div id="fatigueBanner" class="fatigue-banner" hidden></div>
 
     <div class="goal-card">
       <div class="goal-top">
@@ -147,17 +175,20 @@
 
     <section id="calendar"></section>
 
-    <section id="recordsCard" class="records-card"></section>
+    <section id="recordsCard" class="records-card" hidden></section>
+    <section id="vacationCalcCard" class="vacation-calc-card" hidden></section>
 
     <footer class="backup-bar">
-      <button id="shareSummaryBtn" type="button" class="active">📊 Сводка для WhatsApp / Telegram</button>
-      <button id="exportBtn" type="button">💾 Скачать копию</button>
-      <button id="importBtn" type="button">📂 Загрузить копию</button>
+      <button id="shareSummaryBtn" type="button" class="active">📊 Сводка в мессенджер</button>
+      <button id="exportCsvBtn" type="button">📗 Скачать Excel (.csv)</button>
+      <button id="exportBtn" type="button">💾 Копия (.json)</button>
+      <button id="importBtn" type="button">📂 Загрузить</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden>
     </footer>
   </main>
 
   <div id="marquee" class="marquee" hidden></div>
+
   <dialog id="hoursModal">
     <form id="hoursForm" method="dialog">
       <h2>Отметка дня</h2>
@@ -188,6 +219,19 @@
         <label>Обед (мин, не оплачивается)
           <input id="lunchInput" type="number" inputmode="numeric" min="0" max="360" step="5" value="60">
         </label>
+
+        <div class="mood-row" role="group" aria-label="Как прошла смена">
+          <button type="button" class="mood-btn active" data-mood="">Без оценки</button>
+          <button type="button" class="mood-btn" data-mood="easy">😊 Лёгкая</button>
+          <button type="button" class="mood-btn" data-mood="norm">😐 Обычная</button>
+          <button type="button" class="mood-btn" data-mood="hard">😫 Тяжёлая</button>
+        </div>
+      </div>
+
+      <div id="pieceFields" class="work-fields" hidden>
+        <label>Сумма за подработку (₽ в день)
+          <input id="piecePayInput" type="number" inputmode="numeric" min="0" step="100" placeholder="2500">
+        </label>
       </div>
 
       <label>Заметка к дню (необязательно)
@@ -204,18 +248,29 @@
 
   <dialog id="settingsModal">
     <form id="settingsForm" method="dialog">
-      <h2>Настройки расчёта</h2>
+      <h2>Настройки</h2>
       <label>Ставка за 1 час (₽)
         <input id="rateInput" type="text" inputmode="decimal" placeholder="174.58" required>
       </label>
       <label>Обед по умолчанию (мин)
         <input id="defaultLunchInput" type="number" inputmode="numeric" min="0" max="360" step="5" required>
       </label>
-      <label>Оплата дня отпуска (₽, 0 если не считать)
+      <label>Оплата дня отпуска (₽)
         <input id="vacationPayInput" type="number" inputmode="numeric" min="0" step="50" value="0">
       </label>
-      <label>Оплата дня больничного (₽, 0 если не считать)
+      <label>Оплата дня больничного (₽)
         <input id="sickPayInput" type="number" inputmode="numeric" min="0" step="50" value="0">
+      </label>
+      <label>Цветовая тема оформления
+        <select id="paletteSelect">
+          <option value="emerald">🌿 Изумрудная (стандарт)</option>
+          <option value="lavender">💜 Лавандовая</option>
+          <option value="sky">🌊 Небесно-голубая</option>
+          <option value="peach">🍑 Персиковая</option>
+        </select>
+      </label>
+      <label>PIN-код на вход (4 цифры, пусто — без кода)
+        <input id="pinSetInput" type="password" inputmode="numeric" maxlength="4" placeholder="Например: 1980">
       </label>
       <label class="checkbox-row">
         <input id="settingsNetInput" type="checkbox">
@@ -239,6 +294,6 @@
     </div>
   </dialog>
 
-  <script src="script.js?v=30"></script>
+  <script src="script.js?v=41"></script>
 </body>
 </html>

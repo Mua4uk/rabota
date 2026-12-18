@@ -2,50 +2,64 @@ const KEY = "mom_work_shifts_v2";
 const SETTINGS_KEY = "mom_work_settings_v1";
 const WD = new Array("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс");
 const MO = new Array("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь");
+const MO_SHORT = new Array("Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек");
 const STATUS_LABELS = {
+  piece: "💰 Подработка",
   vacation: "🏖️ Отпуск",
   sick: "🤒 Больничный",
   dayoff: "🏠 Отгул"
 };
-const RU_HOLIDAYS = new Set([
+const MOOD_ICONS = {
+  easy: "😊",
+  norm: "😐",
+  hard: "😫"
+};
+const RU_HOLIDAYS = new Set(new Array(
   "01-01", "01-02", "01-03", "01-04", "01-05", "01-06", "01-07", "01-08",
   "02-23", "03-08", "05-01", "05-09", "06-12", "11-04"
-]);
+));
 
 let cfg = {
   rate: 174.58,
   lunch: 60,
   net: false,
   dark: false,
+  palette: "emerald",
+  pin: "",
   vacPay: 0,
   sickPay: 0,
-  goalTitle: "",
+  goalTitle: "На отпуск",
   goalTarget: 80000,
-  bonuses: {}
+  paid: {}
 };
+
 try {
   const savedCfg = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
   if (Number(savedCfg.rate) > 0) cfg.rate = Number(savedCfg.rate);
   if (savedCfg.lunch !== undefined && Number(savedCfg.lunch) >= 0) cfg.lunch = Number(savedCfg.lunch);
   cfg.net = Boolean(savedCfg.net);
   cfg.dark = Boolean(savedCfg.dark);
+  if (savedCfg.palette) cfg.palette = String(savedCfg.palette);
+  if (savedCfg.pin) cfg.pin = String(savedCfg.pin);
   if (Number(savedCfg.vacPay) >= 0) cfg.vacPay = Number(savedCfg.vacPay);
   if (Number(savedCfg.sickPay) >= 0) cfg.sickPay = Number(savedCfg.sickPay);
   if (savedCfg.goalTitle) cfg.goalTitle = String(savedCfg.goalTitle);
   if (Number(savedCfg.goalTarget) >= 0) cfg.goalTarget = Number(savedCfg.goalTarget);
-  if (savedCfg.bonuses && typeof savedCfg.bonuses === "object") cfg.bonuses = savedCfg.bonuses;
-} catch {}
+  if (savedCfg.paid && typeof savedCfg.paid === "object") cfg.paid = savedCfg.paid;
+} catch (e) {}
 
 let shifts = {};
 try {
   shifts = JSON.parse(localStorage.getItem(KEY) || "{}");
-} catch {}
+} catch (e) {}
 
 let view = "month";
 let cur = new Date();
 let sel = new Set();
 let drag = null;
 let currentStatus = "work";
+let currentMood = "";
+let hideMoney = false;
 let rainTimer = null;
 let introTimer = null;
 
@@ -56,13 +70,57 @@ function $(id) {
 function saveCfg() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(cfg));
-  } catch {}
+  } catch (e) {}
 }
 
 function applyTheme() {
   document.body.classList.toggle("dark", cfg.dark);
+  document.body.classList.remove("palette-lavender", "palette-sky", "palette-peach");
+  if (cfg.palette && cfg.palette !== "emerald") {
+    document.body.classList.add("palette-" + cfg.palette);
+  }
   $("themeBtn").textContent = cfg.dark ? "☀️" : "🌙";
+  $("privacyBtn").textContent = hideMoney ? "🙈" : "👁️";
   $("netToggle").checked = cfg.net;
+}
+
+function checkPin() {
+  const overlay = $("pinOverlay");
+  if (!overlay) return;
+  if (!cfg.pin) {
+    overlay.hidden = true;
+    playIntro();
+    return;
+  }
+  try {
+    if (sessionStorage.getItem("marina_pin_ok") === cfg.pin) {
+      overlay.hidden = true;
+      playIntro();
+      return;
+    }
+  } catch (e) {}
+
+  overlay.hidden = false;
+  $("pinEntryInput").value = "";
+  $("pinEntryInput").focus();
+
+  function tryUnlock() {
+    if ($("pinEntryInput").value === cfg.pin) {
+      try {
+        sessionStorage.setItem("marina_pin_ok", cfg.pin);
+      } catch (e) {}
+      overlay.hidden = true;
+      playIntro();
+    } else {
+      $("pinHint").textContent = "❌ Неверный код, попробуйте ещё раз";
+      $("pinEntryInput").value = "";
+    }
+  }
+
+  $("pinUnlockBtn").onclick = tryUnlock;
+  $("pinEntryInput").onkeydown = function (e) {
+    if (e.key === "Enter") tryUnlock();
+  };
 }
 
 function spawnMoney() {
@@ -100,22 +158,14 @@ function buildSlides() {
   );
 }
 
-function playIntro(force) {
+function playIntro() {
   const overlay = $("introOverlay");
   if (!overlay) return;
-  if (!force) {
-    try {
-      if (sessionStorage.getItem("marina_intro_seen")) {
-        overlay.classList.add("hidden");
-        return;
-      }
-      sessionStorage.setItem("marina_intro_seen", "1");
-    } catch {}
-  }
 
   clearTimeout(introTimer);
   clearInterval(rainTimer);
   overlay.classList.remove("hidden");
+  overlay.style.display = "flex";
 
   for (let b = 0; b < 3; b += 1) {
     const bar = $("bar" + b);
@@ -131,6 +181,9 @@ function playIntro(force) {
     clearTimeout(introTimer);
     clearInterval(rainTimer);
     overlay.classList.add("hidden");
+    setTimeout(function () {
+      if (overlay.classList.contains("hidden")) overlay.style.display = "none";
+    }, 650);
   }
 
   function showSlide(i) {
@@ -168,6 +221,7 @@ function playIntro(force) {
   $("skipIntroBtn").onclick = finish;
   showSlide(0);
 }
+
 function maskTimeInput(inp) {
   const digits = inp.value.replace(/\D/g, "").slice(0, 4);
   if (digits.length > 2) inp.value = digits.slice(0, 2) + ":" + digits.slice(2);
@@ -215,14 +269,26 @@ function fH(h) {
   return Number(h.toFixed(2)).toString().replace(".", ",");
 }
 
+function fDuration(mins) {
+  const m = Math.max(0, Math.round(mins));
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  return h + " ч " + String(rem).padStart(2, "0") + " мин";
+}
+
 function applyTax(n) {
   return cfg.net ? n * 0.87 : n;
 }
 
 function fR(n) {
+  if (hideMoney) return "•••• ₽";
   return applyTax(n).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
 }
 
+function fRawR(n) {
+  if (hideMoney) return "•••• ₽";
+  return n.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
+}
 function toK(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
@@ -252,7 +318,7 @@ function statusOf(sh) {
   return sh && sh.status ? sh.status : "work";
 }
 
-function hrs(a, b, lunch) {
+function spanMins(a, b) {
   const sa = normalizeTime(a);
   const sb = normalizeTime(b);
   if (!sa || !sb) return 0;
@@ -260,18 +326,26 @@ function hrs(a, b, lunch) {
   const y = sb.split(":").map(Number);
   let diff = (y.at(0) * 60 + y.at(1)) - (x.at(0) * 60 + x.at(1));
   if (diff < 0) diff += 1440;
+  return diff;
+}
+
+function hrs(a, b, lunch) {
+  const diff = spanMins(a, b);
+  if (!diff) return 0;
   const l = lunch === undefined ? cfg.lunch : Math.max(0, Number(lunch) || 0);
   return Math.max(0, diff - l) / 60;
 }
+
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(shifts));
-  } catch {}
+  } catch (e) {}
 }
 
 function payOf(k, sh) {
   if (!sh) return { h: 0, reg: 0, ot: 0, wk: 0, pay: 0 };
   const st = statusOf(sh);
+  if (st === "piece") return { h: 0, reg: 0, ot: 0, wk: 0, pay: Math.max(0, Number(sh.piecePay) || 0) };
   if (st === "vacation") return { h: 0, reg: 0, ot: 0, wk: 0, pay: cfg.vacPay };
   if (st === "sick") return { h: 0, reg: 0, ot: 0, wk: 0, pay: cfg.sickPay };
   if (st !== "work") return { h: 0, reg: 0, ot: 0, wk: 0, pay: 0 };
@@ -290,7 +364,7 @@ function sum(keys, ov) {
     const sh = ov || shifts[k];
     if (!sh) continue;
     const s = payOf(k, sh);
-    if (s.h > 0) days += 1;
+    if (s.h > 0 || statusOf(sh) === "piece") days += 1;
     h += s.h;
     reg += s.reg;
     ot += s.ot;
@@ -298,21 +372,6 @@ function sum(keys, ov) {
     pay += s.pay;
   }
   return { days: days, h: h, reg: reg, ot: ot, wk: wk, pay: pay };
-}
-
-function bonusForKeys(keys) {
-  if (view === "month") {
-    return Number(cfg.bonuses[monthKey(cur)]) || 0;
-  }
-  if (view === "year") {
-    const yPrefix = String(cur.getFullYear()) + "-";
-    let total = 0;
-    Object.keys(cfg.bonuses).forEach(function (mk) {
-      if (mk.startsWith(yPrefix)) total += Number(cfg.bonuses[mk]) || 0;
-    });
-    return total;
-  }
-  return 0;
 }
 
 function syncSel() {
@@ -331,13 +390,26 @@ function setModalStatus(st) {
     b.classList.toggle("active", b.dataset.status === st);
   });
   $("workFields").hidden = st !== "work";
+  $("pieceFields").hidden = st !== "piece";
   preview();
+}
+
+function setModalMood(md) {
+  currentMood = md || "";
+  document.querySelectorAll(".mood-btn").forEach(function (b) {
+    b.classList.toggle("active", b.dataset.mood === currentMood);
+  });
 }
 
 function preview() {
   if (!sel.size) return;
   const list = Array.from(sel).sort();
   const head = list.length === 1 ? "День: " + list.at(0) : "Дней: " + list.length + " (" + list.at(0) + " — " + list.at(-1) + ")";
+  if (currentStatus === "piece") {
+    const pVal = Math.max(0, Number($("piecePayInput").value) || 0);
+    $("selectedInfo").textContent = head + " · Подработка: " + fR(pVal * list.length);
+    return;
+  }
   if (currentStatus !== "work") {
     const extra = currentStatus === "vacation" && cfg.vacPay ? " · " + fR(cfg.vacPay) + "/день"
       : currentStatus === "sick" && cfg.sickPay ? " · " + fR(cfg.sickPay) + "/день" : "";
@@ -355,13 +427,20 @@ function cell(d) {
   const sh = shifts[k];
   const st = statusOf(sh);
   let cls = "day";
+  if (k === toK(new Date())) cls += " today";
   if (isRedDay(d)) cls += " weekend";
   if (sh) cls += st === "work" ? " worked" : " status-" + st;
   if (sel.has(k)) cls += " selected";
 
   const c = el("div", cls);
   c.dataset.date = k;
-  c.append(el("strong", "", view === "week" ? WD.at(mon(d)) + ", " + d.getDate() : String(d.getDate())));
+
+  const dh = el("div", "day-head");
+  dh.append(el("strong", "", view === "week" ? WD.at(mon(d)) + ", " + d.getDate() : String(d.getDate())));
+  if (sh && sh.mood && MOOD_ICONS[sh.mood]) {
+    dh.append(el("span", "day-mood", MOOD_ICONS[sh.mood]));
+  }
+  c.append(dh);
 
   const m = el("div", "day-meta");
   if (sh && st === "work") {
@@ -432,7 +511,7 @@ function bind(grid) {
         if (!drag || drag.sc) return;
         drag.on = drag.mv = true;
         drag.grid.classList.add("dragging");
-        try { drag.grid.setPointerCapture(drag.id); } catch {}
+        try { drag.grid.setPointerCapture(drag.id); } catch (err) {}
         box(drag.x, drag.y);
       }, 300);
     }
@@ -477,7 +556,9 @@ function openM() {
   $("startInput").value = sh && sh.start ? sh.start : "08:00";
   $("endInput").value = sh && sh.end ? sh.end : "19:00";
   $("lunchInput").value = sh ? lunchOf(sh) : cfg.lunch;
+  $("piecePayInput").value = sh && sh.piecePay ? sh.piecePay : "";
   $("noteInput").value = sh && sh.note ? sh.note : "";
+  setModalMood(sh && sh.mood ? sh.mood : "");
   setModalStatus(statusOf(sh));
   if (m.showModal) m.showModal();
   else m.setAttribute("open", "");
@@ -494,6 +575,8 @@ function openSettings() {
   $("defaultLunchInput").value = String(cfg.lunch);
   $("vacationPayInput").value = String(cfg.vacPay);
   $("sickPayInput").value = String(cfg.sickPay);
+  $("paletteSelect").value = cfg.palette || "emerald";
+  $("pinSetInput").value = cfg.pin || "";
   $("settingsNetInput").checked = cfg.net;
   const m = $("settingsModal");
   if (m.showModal) m.showModal();
@@ -505,6 +588,66 @@ function closeSettings() {
   if (m.close) m.close();
   else m.removeAttribute("open");
 }
+function findActiveShift(now) {
+  const todayKey = toK(now);
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const yKey = toK(yesterday);
+  const candidates = new Array(yKey, todayKey);
+
+  for (const k of candidates) {
+    const sh = shifts[k];
+    if (!sh || statusOf(sh) !== "work") continue;
+    const sa = normalizeTime(sh.start);
+    const sb = normalizeTime(sh.end);
+    if (!sa || !sb) continue;
+    const baseDate = fromK(k);
+    const a = sa.split(":").map(Number);
+    const b = sb.split(":").map(Number);
+    const startDt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), a.at(0), a.at(1), 0);
+    const endDt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), b.at(0), b.at(1), 0);
+    if (endDt <= startDt) endDt.setDate(endDt.getDate() + 1);
+    if (now >= startDt && now < endDt) {
+      return { key: k, shift: sh, startDt: startDt, endDt: endDt };
+    }
+  }
+  return null;
+}
+
+function updateLiveShift() {
+  const card = $("liveShiftCard");
+  if (!card) return;
+  const now = new Date();
+  const active = findActiveShift(now);
+  if (!active) {
+    card.hidden = true;
+    return;
+  }
+
+  const totalSpanMins = (active.endDt - active.startDt) / 60000;
+  const passedSpanMins = (now - active.startDt) / 60000;
+  const leftSpanMins = Math.max(0, totalSpanMins - passedSpanMins);
+  const ratio = Math.min(1, Math.max(0, passedSpanMins / totalSpanMins));
+
+  const lunch = lunchOf(active.shift);
+  const netWorkMins = Math.max(0, totalSpanMins - lunch);
+  const passedWorkMins = netWorkMins * ratio;
+  const totalPay = payOf(active.key, active.shift).pay;
+  const earnedNow = totalPay * ratio;
+
+  card.hidden = false;
+  $("liveFill").style.width = (ratio * 100).toFixed(2) + "%";
+  $("liveEarned").textContent = "+" + fR(earnedNow) + " из " + fR(totalPay);
+  $("livePassed").textContent = "Отработано: " + fDuration(passedWorkMins);
+  $("liveLeft").textContent = "До конца: " + fDuration(leftSpanMins);
+
+  const tips = new Array(
+    "💧 Не забудь попить воды и размять плечи",
+    "🌿 Сделай глубокий вдох — ты отлично справляешься",
+    "☕ Нашёл минутку на чай? Обязательно передохни"
+  );
+  const tipIdx = Math.floor(passedSpanMins / 120) % tips.length;
+  $("liveCareTip").textContent = tips.at(tipIdx);
+}
 
 function updatePaydayBadge() {
   const badge = $("paydayBadge");
@@ -515,12 +658,10 @@ function updatePaydayBadge() {
   let target;
   let label;
   if (d === 10) {
-    badge.hidden = false;
     badge.textContent = "🎉 Сегодня день зарплаты!";
     return;
   }
   if (d === 25) {
-    badge.hidden = false;
     badge.textContent = "🎉 Сегодня день аванса!";
     return;
   }
@@ -536,9 +677,9 @@ function updatePaydayBadge() {
   }
 
   const diff = Math.round((target - today) / 86400000);
-  badge.hidden = false;
   badge.textContent = "До " + label + " осталось " + diff + " дн.";
 }
+
 function updateGoal(earnedGross) {
   $("goalTitleInput").value = cfg.goalTitle;
   $("goalTargetInput").value = cfg.goalTarget || "";
@@ -552,23 +693,57 @@ function updateGoal(earnedGross) {
   const pct = Math.min(100, Math.max(0, Math.round((currentNet / target) * 100)));
   $("goalFill").style.width = pct + "%";
   $("goalText").textContent =
-    "Накоплено " + fR(earnedGross) + " из " + target.toLocaleString("ru-RU") + " ₽ (" + pct + "%)";
+    "Накоплено " + fR(earnedGross) + " из " + fRawR(target) + " (" + pct + "%)";
 }
 
-function updateRecords(keys) {
-  const card = $("recordsCard");
+function updateFatigue(keys) {
+  const banner = $("fatigueBanner");
   if (view === "year") {
-    card.hidden = true;
+    banner.hidden = true;
+    return;
+  }
+  let streak = 0;
+  let maxStreak = 0;
+  let hardCount = 0;
+  for (const k of keys) {
+    const sh = shifts[k];
+    if (sh && (statusOf(sh) === "work" || statusOf(sh) === "piece")) {
+      streak += 1;
+      if (streak > maxStreak) maxStreak = streak;
+      if (sh.mood === "hard") hardCount += 1;
+    } else {
+      streak = 0;
+    }
+  }
+  const t = sum(keys);
+  if (maxStreak >= 6) {
+    banner.hidden = false;
+    banner.textContent = "💛 Марин, в этом периоде " + maxStreak + " смен подряд без выходных! Обязательно выспись и отдохни.";
+  } else if (t.ot >= 30 || hardCount >= 4) {
+    banner.hidden = false;
+    banner.textContent = "💛 Накопилось много переработок и тяжёлых смен — не забывай беречь себя и отдыхать!";
+  } else {
+    banner.hidden = true;
+  }
+}
+
+function updateRecordsAndVacation(keys) {
+  const recCard = $("recordsCard");
+  const vacCard = $("vacationCalcCard");
+  if (view === "year") {
+    recCard.hidden = true;
+    vacCard.hidden = true;
     return;
   }
   let bestKey = "";
   let bestPay = 0;
   let streak = 0;
   let maxStreak = 0;
+  let moods = { easy: 0, norm: 0, hard: 0 };
 
   for (const k of keys) {
     const sh = shifts[k];
-    if (sh && statusOf(sh) === "work") {
+    if (sh && (statusOf(sh) === "work" || statusOf(sh) === "piece")) {
       const p = payOf(k, sh).pay;
       if (p > bestPay) {
         bestPay = p;
@@ -576,6 +751,7 @@ function updateRecords(keys) {
       }
       streak += 1;
       if (streak > maxStreak) maxStreak = streak;
+      if (sh.mood && moods[sh.mood] !== undefined) moods[sh.mood] += 1;
     } else {
       streak = 0;
     }
@@ -583,20 +759,27 @@ function updateRecords(keys) {
 
   const t = sum(keys);
   if (!t.days) {
-    card.hidden = true;
+    recCard.hidden = true;
+    vacCard.hidden = true;
     return;
   }
 
-  card.hidden = false;
+  recCard.hidden = false;
   const avg = t.pay / t.days;
-  card.innerHTML = "";
-  card.append(
+  recCard.innerHTML = "";
+  recCard.append(
     el("span", "", "🏆 Лучший день: " + bestKey.split("-").reverse().join(".") + " (" + fR(bestPay) + ")"),
-    el("span", "", "🔥 Серия смен подряд: " + maxStreak + " дн."),
-    el("span", "", "📈 В среднем за смену: " + fR(avg))
+    el("span", "", "🔥 Серия подряд: " + maxStreak + " дн."),
+    el("span", "", "📈 В среднем за день: " + fR(avg))
   );
-}
+  if (moods.easy || moods.norm || moods.hard) {
+    recCard.append(el("span", "", "Настроение: 😊 " + moods.easy + " · 😐 " + moods.norm + " · 😫 " + moods.hard));
+  }
 
+  const vac14 = avg * 14;
+  vacCard.hidden = false;
+  vacCard.textContent = "🏖️ Калькулятор отпускных: при среднем доходе " + fR(avg) + "/день за 14 дней отпуска выйдет примерно " + fR(vac14);
+}
 function render() {
   const y = cur.getFullYear();
   const m = cur.getMonth();
@@ -630,8 +813,11 @@ function render() {
     $("calendar").replaceChildren(grid);
   } else {
     $("title").textContent = y + " год";
+    const monthTotals = new Array();
     const wrap = el("div", "year-grid");
+
     for (let i = 0; i < 12; i += 1) {
+      const mKeys = new Array();
       const b = el("div", "mini-month");
       const mini = el("div", "mini-days");
       b.append(el("strong", "", MO.at(i)));
@@ -640,60 +826,61 @@ function render() {
       for (let d = 1; d <= new Date(y, i + 1, 0).getDate(); d += 1) {
         const k = toK(new Date(y, i, d));
         keys.push(k);
+        mKeys.push(k);
         const sh = shifts[k];
         const st = statusOf(sh);
         const cls = sh ? (st === "work" ? "mini-day worked" : "mini-day status-" + st) : "mini-day";
         mini.append(el("div", cls, String(d)));
       }
+      monthTotals.push(sum(mKeys).pay);
       b.append(mini);
       wrap.append(b);
     }
-    $("calendar").replaceChildren(wrap);
-  }
-  const t = sum(keys);
-  const bonus = bonusForKeys(keys);
-  const totalWithBonus = t.pay + bonus;
 
-  $("summary").textContent = "Дней: " + t.days + " · Часов: " + fH(t.h) + " · Итого: " + fR(totalWithBonus);
+    const chartBox = el("div", "year-chart");
+    chartBox.append(el("p", "year-chart-title", "📊 Доход по месяцам за " + y + " год"));
+    const barsWrap = el("div", "chart-bars");
+    const maxVal = Math.max.apply(null, monthTotals.concat(new Array(1)));
+    monthTotals.forEach(function (val, idx) {
+      const col = el("div", "chart-col");
+      col.title = MO.at(idx) + ": " + fR(val);
+      col.addEventListener("click", function () { cur = new Date(y, idx, 1); setView("month"); });
+      const bar = el("div", "chart-bar");
+      bar.style.height = Math.max(4, Math.round((val / maxVal) * 95)) + "px";
+      col.append(bar, el("span", "chart-lbl", MO_SHORT.at(idx)));
+      barsWrap.append(col);
+    });
+    chartBox.append(barsWrap);
+    $("calendar").replaceChildren(chartBox, wrap);
+  }
+
+  const t = sum(keys);
+  $("summary").textContent = "Дней: " + t.days + " · Часов: " + fH(t.h) + " · Итого: " + fR(t.pay);
   $("payBreakdown").textContent =
     "Ставка: " + String(cfg.rate).replace(".", ",") + " ₽/ч · " +
     "Обычные (1x): " + fH(t.reg) + " ч · Будни >8 ч (1.5x): " + fH(t.ot) + " ч · Праздн./Вых. (2x): " + fH(t.wk) + " ч";
 
-  const advEl = $("advanceBreakdown");
-  const bonusInp = $("bonusInput");
-  const forecastEl = $("forecastLine");
-
+  const advRow = $("advanceRow");
   if (view === "month") {
     const mk = monthKey(cur);
-    bonusInp.disabled = false;
-    bonusInp.value = cfg.bonuses[mk] ? String(cfg.bonuses[mk]) : "";
+    const paidObj = cfg.paid[mk] || {};
+    $("advPaidCheck").checked = Boolean(paidObj.adv);
+    $("salPaidCheck").checked = Boolean(paidObj.sal);
 
     const firstHalf = keys.slice(0, 15);
     const secondHalf = keys.slice(15);
-    advEl.hidden = false;
-    advEl.textContent = "Аванс (1–15): " + fR(sum(firstHalf).pay) + " · Остаток (16–конец): " + fR(sum(secondHalf).pay + bonus);
-
-    const todayStr = toK(new Date());
-    let remWeekdays = 0;
-    for (const k of keys) {
-      if (k > todayStr && !shifts[k] && !isRedDay(fromK(k))) remWeekdays += 1;
-    }
-    if (remWeekdays > 0 && cur.getFullYear() === new Date().getFullYear() && cur.getMonth() === new Date().getMonth()) {
-      forecastEl.hidden = false;
-      forecastEl.textContent = "Прогноз к концу месяца (+8 ч в будни): ~" + fR(totalWithBonus + remWeekdays * 8 * cfg.rate);
-    } else {
-      forecastEl.hidden = true;
-    }
+    advRow.hidden = false;
+    $("advanceBreakdown").textContent =
+      "Аванс (1–15): " + fR(sum(firstHalf).pay) + " · Остаток (16–конец): " + fR(sum(secondHalf).pay);
   } else {
-    bonusInp.disabled = true;
-    bonusInp.value = bonus ? String(bonus) : "";
-    advEl.hidden = true;
-    forecastEl.hidden = true;
+    advRow.hidden = true;
   }
 
   updatePaydayBadge();
-  updateGoal(totalWithBonus);
-  updateRecords(keys);
+  updateGoal(t.pay);
+  updateFatigue(keys);
+  updateRecordsAndVacation(keys);
+  updateLiveShift();
   syncSel();
 }
 
@@ -718,20 +905,48 @@ function buildTextReport() {
   }
 
   const t = sum(keys);
-  const bonus = bonusForKeys(keys);
   const lines = new Array(
     "📅 Отчёт: " + $("title").textContent,
     "Отработано смен: " + t.days,
     "Всего часов: " + fH(t.h) + " ч",
     "• Обычные (1x): " + fH(t.reg) + " ч",
     "• Переработка будни (1.5x): " + fH(t.ot) + " ч",
-    "• Выходные и праздники (2x): " + fH(t.wk) + " ч"
+    "• Выходные и праздники (2x): " + fH(t.wk) + " ч",
+    "💰 Итого" + (cfg.net ? " (на руки)" : "") + ": " + fR(t.pay)
   );
-  if (bonus) lines.push("Премия / вычет: " + fR(bonus));
-  lines.push("💰 Итого" + (cfg.net ? " (на руки)" : "") + ": " + fR(t.pay + bonus));
   return lines.join("\n");
 }
 
+function downloadCsv() {
+  const rows = new Array(
+    new Array("Дата", "Тип", "Начало", "Конец", "Обед (мин)", "Часы", "Начислено (₽)", "Заметка").join(";")
+  );
+  Object.keys(shifts).sort().forEach(function (k) {
+    const sh = shifts[k];
+    const st = statusOf(sh);
+    const p = payOf(k, sh);
+    const typeName = st === "work" ? "Смена" : (STATUS_LABELS[st] || st);
+    const noteRaw = String(sh.note || "").split('"').join('""');
+    const safeNote = '"' + noteRaw + '"';
+    rows.push(new Array(
+      k,
+      typeName,
+      sh.start || "",
+      sh.end || "",
+      st === "work" ? lunchOf(sh) : "",
+      p.h ? fH(p.h) : "0",
+      applyTax(p.pay).toFixed(2).replace(".", ","),
+      safeNote
+    ).join(";"));
+  });
+  const blob = new Blob(new Array("\uFEFF" + rows.join("\n")), { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "grafik-marina-" + toK(new Date()) + ".csv";
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
 function setView(v) {
   view = v;
   document.querySelectorAll("[data-view]").forEach(function (b) {
@@ -746,15 +961,23 @@ function step(n) {
   else cur.setFullYear(cur.getFullYear() + n);
   render();
 }
+
 document.querySelectorAll("[data-view]").forEach(function (b) {
   b.addEventListener("click", function () { setView(b.dataset.view); });
 });
 $("prevBtn").addEventListener("click", function () { step(-1); });
 $("nextBtn").addEventListener("click", function () { step(1); });
+$("todayBtn").addEventListener("click", function () { cur = new Date(); render(); });
 $("openModalBtn").addEventListener("click", openM);
 $("settingsBtn").addEventListener("click", openSettings);
 $("closeSettingsBtn").addEventListener("click", closeSettings);
-$("replayIntroBtn").addEventListener("click", function () { playIntro(true); });
+$("replayIntroBtn").addEventListener("click", function () { playIntro(); });
+
+$("privacyBtn").addEventListener("click", function () {
+  hideMoney = !hideMoney;
+  applyTheme();
+  render();
+});
 
 $("themeBtn").addEventListener("click", function () {
   cfg.dark = !cfg.dark;
@@ -768,14 +991,16 @@ $("netToggle").addEventListener("change", function () {
   render();
 });
 
-$("bonusInput").addEventListener("input", function () {
-  if (view !== "month") return;
-  const val = Number($("bonusInput").value) || 0;
+$("advPaidCheck").addEventListener("change", function () {
   const mk = monthKey(cur);
-  if (val === 0) delete cfg.bonuses[mk];
-  else cfg.bonuses[mk] = val;
+  cfg.paid[mk] = Object.assign({}, cfg.paid[mk], { adv: $("advPaidCheck").checked });
   saveCfg();
-  render();
+});
+
+$("salPaidCheck").addEventListener("change", function () {
+  const mk = monthKey(cur);
+  cfg.paid[mk] = Object.assign({}, cfg.paid[mk], { sal: $("salPaidCheck").checked });
+  saveCfg();
 });
 
 $("goalTitleInput").addEventListener("input", function () {
@@ -795,6 +1020,12 @@ document.querySelectorAll(".status-btn").forEach(function (b) {
   });
 });
 
+document.querySelectorAll(".mood-btn").forEach(function (b) {
+  b.addEventListener("click", function () {
+    setModalMood(b.dataset.mood);
+  });
+});
+
 document.querySelectorAll(".preset-btn").forEach(function (b) {
   b.addEventListener("click", function () {
     $("startInput").value = b.dataset.start;
@@ -803,7 +1034,7 @@ document.querySelectorAll(".preset-btn").forEach(function (b) {
   });
 });
 
-["startInput", "endInput"].forEach(function (id) {
+new Array("startInput", "endInput").forEach(function (id) {
   $(id).addEventListener("input", function () {
     maskTimeInput($(id));
     preview();
@@ -816,6 +1047,7 @@ document.querySelectorAll(".preset-btn").forEach(function (b) {
 });
 
 $("lunchInput").addEventListener("input", preview);
+$("piecePayInput").addEventListener("input", preview);
 $("unselectBtn").addEventListener("click", function () { sel.clear(); syncSel(); });
 $("cancelBtn").addEventListener("click", closeM);
 
@@ -826,9 +1058,27 @@ $("clearBtn").addEventListener("click", function () {
   closeM();
   render();
 });
+
 $("hoursForm").addEventListener("submit", function (e) {
   e.preventDefault();
   const note = $("noteInput").value.trim();
+
+  if (currentStatus === "piece") {
+    const pPay = Math.max(0, Number($("piecePayInput").value) || 0);
+    if (!(pPay > 0)) {
+      alert("Укажите сумму за подработку больше 0.");
+      return;
+    }
+    sel.forEach(function (k) {
+      shifts[k] = { status: "piece", piecePay: pPay, note: note };
+    });
+    save();
+    sel.clear();
+    closeM();
+    render();
+    return;
+  }
+
   if (currentStatus !== "work") {
     sel.forEach(function (k) {
       shifts[k] = { status: currentStatus, note: note };
@@ -854,7 +1104,7 @@ $("hoursForm").addEventListener("submit", function (e) {
   $("startInput").value = start;
   $("endInput").value = end;
   sel.forEach(function (k) {
-    shifts[k] = { status: "work", start: start, end: end, lunch: lunch, note: note };
+    shifts[k] = { status: "work", start: start, end: end, lunch: lunch, mood: currentMood, note: note };
   });
   save();
   sel.clear();
@@ -868,14 +1118,23 @@ $("settingsForm").addEventListener("submit", function (e) {
   const rawLunch = Math.max(0, Number($("defaultLunchInput").value) || 0);
   const rawVac = Math.max(0, Number($("vacationPayInput").value) || 0);
   const rawSick = Math.max(0, Number($("sickPayInput").value) || 0);
+  const rawPin = $("pinSetInput").value.replace(/\D/g, "").slice(0, 4);
+
   if (!(rawRate > 0)) {
     alert("Укажите корректную ставку больше 0.");
     return;
   }
+  if (rawPin && rawPin.length < 4) {
+    alert("PIN-код должен состоять ровно из 4 цифр (или оставьте поле пустым).");
+    return;
+  }
+
   cfg.rate = rawRate;
   cfg.lunch = rawLunch;
   cfg.vacPay = rawVac;
   cfg.sickPay = rawSick;
+  cfg.palette = $("paletteSelect").value;
+  cfg.pin = rawPin;
   cfg.net = $("settingsNetInput").checked;
   saveCfg();
   applyTheme();
@@ -909,17 +1168,17 @@ $("closeSummaryBtn").addEventListener("click", function () {
   else m.removeAttribute("open");
 });
 
+$("exportCsvBtn").addEventListener("click", downloadCsv);
+
 $("exportBtn").addEventListener("click", function () {
   const payload = JSON.stringify({ shifts: shifts, settings: cfg }, null, 2);
-  const blob = new Blob([payload], { type: "application/json" });
+  const blob = new Blob(new Array(payload), { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = "grafik-marina-" + toK(new Date()) + ".json";
   a.click();
-  setTimeout(function () {
-    URL.revokeObjectURL(url);
-  }, 1000);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 });
 
 $("importBtn").addEventListener("click", function () {
@@ -944,7 +1203,7 @@ $("importFile").addEventListener("change", function (e) {
       }
       render();
       alert("Резервная копия успешно загружена.");
-    } catch {
+    } catch (err) {
       alert("Не удалось прочитать файл копии.");
     }
     $("importFile").value = "";
@@ -953,14 +1212,18 @@ $("importFile").addEventListener("change", function (e) {
 });
 
 window.addEventListener("keydown", function (e) {
-  const anyOpen = ["hoursModal", "settingsModal", "summaryModal"].some(function (id) {
+  const anyOpen = new Array("hoursModal", "settingsModal", "summaryModal").some(function (id) {
     return $(id).hasAttribute("open");
   });
   if (anyOpen) return;
   if (e.key === "Enter" && sel.size) openM();
-  if (e.key === "Escape" && sel.size) { sel.clear(); syncSel(); }
+  if (e.key === "Escape" && sel.size) {
+    sel.clear();
+    syncSel();
+  }
 });
 
 applyTheme();
-playIntro(false);
+checkPin();
 render();
+setInterval(updateLiveShift, 1000);
