@@ -18,6 +18,7 @@ const RU_HOLIDAYS = new Set(new Array(
   "01-01", "01-02", "01-03", "01-04", "01-05", "01-06", "01-07", "01-08",
   "02-23", "03-08", "05-01", "05-09", "06-12", "11-04"
 ));
+const MOM_BIRTHDAY = ""; // Впишите день рождения мамы в формате "ММ-ДД", например "07-24"
 
 let cfg = {
   rate: 174.58,
@@ -73,16 +74,99 @@ function saveCfg() {
   } catch (e) {}
 }
 
+function getHolidayInfo() {
+  const now = new Date();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+  const mmdd = String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+
+  if (MOM_BIRTHDAY && mmdd === MOM_BIRTHDAY) {
+    return {
+      key: "bday",
+      palette: "peach",
+      icons: new Array("🎂", "🎈", "🎉", "💐", "✨"),
+      slide1: "С Днём рождения, Марин! 🎂🥳",
+      banner: "🎉 С Днём рождения, любимая Марина! Здоровья, счастья, улыбок и исполнения всех желаний! 💖"
+    };
+  }
+  if (m === 3 && d >= 7 && d <= 9) {
+    return {
+      key: "march8",
+      palette: "lavender",
+      icons: new Array("🌷", "🌸", "💐", "🌺", "💖"),
+      slide1: "С 8 Марта, Марин! 🌷✨",
+      banner: "🌷 С прекрасным праздником весны — с 8 Марта! Пусть каждый день дарит тепло и радость! ✨"
+    };
+  }
+  if ((m === 12 && d >= 20) || (m === 1 && d <= 15)) {
+    const isMainNy = (m === 12 && d >= 30) || (m === 1 && d <= 3);
+    return {
+      key: "newyear",
+      palette: "sky",
+      icons: new Array("❄️", "✨", "🌨️", "🎄", "⭐"),
+      slide1: isMainNy ? "С Новым годом, Марин! 🎄🥂" : "С наступающими праздниками, Марин! ❄️",
+      banner: "🎄 С Новым годом и Рождеством! Пусть новый год принесёт лёгкие смены и большие зарплаты! 🥂"
+    };
+  }
+  if (mmdd === "05-01") {
+    return {
+      key: "may1",
+      palette: "",
+      icons: new Array("🌸", "🌿", "☀️", "🎈"),
+      slide1: "С 1 Мая, Марин! 🌸☀️",
+      banner: "🌸 С Праздником Весны и Труда! Пусть работа всегда приносит достойную награду!"
+    };
+  }
+  if (mmdd === "05-09") {
+    return {
+      key: "may9",
+      palette: "",
+      icons: new Array("⭐", "🌷", "🕊️", "✨"),
+      slide1: "С Днём Победы, Марин! ⭐🌷",
+      banner: "⭐ С Днём Победы! Мирного неба, добра и благополучия!"
+    };
+  }
+  return null;
+}
 function applyTheme() {
+  const hol = typeof getHolidayInfo === "function" ? getHolidayInfo() : null;
+  const activePalette = (hol && hol.palette) ? hol.palette : cfg.palette;
+
   document.body.classList.toggle("dark", cfg.dark);
   document.body.classList.remove("palette-lavender", "palette-sky", "palette-peach");
-  if (cfg.palette && cfg.palette !== "emerald") {
-    document.body.classList.add("palette-" + cfg.palette);
+  if (activePalette && activePalette !== "emerald") {
+    document.body.classList.add("palette-" + activePalette);
   }
   $("themeBtn").textContent = cfg.dark ? "☀️" : "🌙";
   $("privacyBtn").textContent = hideMoney ? "🙈" : "👁️";
   $("netToggle").checked = cfg.net;
+
+  const hBanner = $("holidayBanner");
+  if (hBanner) {
+    if (hol && hol.banner) {
+      hBanner.hidden = false;
+      hBanner.textContent = hol.banner;
+    } else {
+      hBanner.hidden = true;
+    }
+  }
+
+  const garland = $("nyGarland");
+  if (garland) {
+    if (hol && hol.key === "newyear") {
+      garland.hidden = false;
+      if (!garland.children.length) {
+        const count = Math.max(14, Math.floor(window.innerWidth / 28));
+        for (let i = 0; i < count; i += 1) {
+          garland.appendChild(el("span", "ny-bulb"));
+        }
+      }
+    } else {
+      garland.hidden = true;
+    }
+  }
 }
+
 
 function checkPin() {
   const overlay = $("pinOverlay");
@@ -126,7 +210,8 @@ function checkPin() {
 function spawnMoney() {
   const box = $("moneyRain");
   if (!box) return;
-  const icons = new Array("💵", "💸", "💰", "🤑", "🪙");
+  const hol = getHolidayInfo();
+  const icons = (hol && hol.icons) ? hol.icons : new Array("💵", "💸", "💰", "🤑", "🪙");
   const item = document.createElement("span");
   item.className = "money-item";
   item.textContent = icons.at(Math.floor(Math.random() * icons.length));
@@ -139,17 +224,15 @@ function spawnMoney() {
     item.remove();
   }, dur * 1000 + 200);
 }
-function buildSlides() {
-  const now = new Date();
-  const h = now.getHours();
-  const mmdd = String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
 
-  let first = "Привет Марина 👋";
-  if (mmdd === "03-08") first = "С 8 Марта, Марина! 🌷✨";
-  else if (mmdd === "12-31" || mmdd === "01-01") first = "С Новым годом, Марина! 🎄🥂";
-  else if (h >= 5 && h < 12) first = "Доброе утро, Марина! ☀️";
-  else if (h >= 12 && h < 18) first = "Добрый день, Марина! 👋";
-  else first = "Добрый вечер, Марина! 🌙";
+function buildSlides() {
+  const hol = getHolidayInfo();
+  const h = new Date().getHours();
+  let first = "Привет Марин 👋";
+  if (hol && hol.slide1) first = hol.slide1;
+  else if (h >= 5 && h < 12) first = "Доброе утро, Марин! ☀️";
+  else if (h >= 12 && h < 18) first = "Добрый день, Марин! 👋";
+  else first = "Добрый вечер, Марин! 🌙";
 
   return new Array(
     first,
@@ -176,6 +259,7 @@ function playIntro() {
   }
 
   const slides = buildSlides();
+  const hol = getHolidayInfo();
 
   function finish() {
     clearTimeout(introTimer);
@@ -186,6 +270,15 @@ function playIntro() {
     }, 650);
   }
 
+  function startParticles() {
+    clearInterval(rainTimer);
+    for (let k = 0; k < 10; k += 1) {
+      setTimeout(spawnMoney, k * 120);
+    }
+    rainTimer = setInterval(spawnMoney, 220);
+  }
+
+  if (hol) startParticles();
   function showSlide(i) {
     if (i >= slides.length) {
       finish();
@@ -206,11 +299,8 @@ function playIntro() {
       bar.style.width = "100%";
     }
 
-    if (i === 2) {
-      for (let k = 0; k < 10; k += 1) {
-        setTimeout(spawnMoney, k * 120);
-      }
-      rainTimer = setInterval(spawnMoney, 220);
+    if (i === 2 && !hol) {
+      startParticles();
     }
 
     introTimer = setTimeout(function () {
@@ -289,6 +379,7 @@ function fRawR(n) {
   if (hideMoney) return "•••• ₽";
   return n.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
 }
+
 function toK(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
@@ -317,7 +408,6 @@ function lunchOf(sh) {
 function statusOf(sh) {
   return sh && sh.status ? sh.status : "work";
 }
-
 function spanMins(a, b) {
   const sa = normalizeTime(a);
   const sb = normalizeTime(b);
@@ -422,6 +512,7 @@ function preview() {
   const t = start && end && hrs(start, end, lunch) ? sum(list, { status: "work", start: start, end: end, lunch: lunch }) : null;
   $("selectedInfo").textContent = t ? head + " · Будет: " + fH(t.h) + " ч · " + fR(t.pay) : head;
 }
+
 function cell(d) {
   const k = toK(d);
   const sh = shifts[k];
@@ -718,7 +809,7 @@ function updateFatigue(keys) {
   const t = sum(keys);
   if (maxStreak >= 6) {
     banner.hidden = false;
-    banner.textContent = "💛 Марина, в этом периоде " + maxStreak + " смен подряд без выходных! Обязательно выспись и отдохни.";
+    banner.textContent = "💛 Марин, в этом периоде " + maxStreak + " смен подряд без выходных! Обязательно выспись и отдохни.";
   } else if (t.ot >= 30 || hardCount >= 4) {
     banner.hidden = false;
     banner.textContent = "💛 Накопилось много переработок и тяжёлых смен — не забывай беречь себя и отдыхать!";
@@ -726,7 +817,6 @@ function updateFatigue(keys) {
     banner.hidden = true;
   }
 }
-
 function updateRecordsAndVacation(keys) {
   const recCard = $("recordsCard");
   const vacCard = $("vacationCalcCard");
@@ -780,6 +870,7 @@ function updateRecordsAndVacation(keys) {
   vacCard.hidden = false;
   vacCard.textContent = "🏖️ Калькулятор отпускных: при среднем доходе " + fR(avg) + "/день за 14 дней отпуска выйдет примерно " + fR(vac14);
 }
+
 function render() {
   const y = cur.getFullYear();
   const m = cur.getMonth();
@@ -853,7 +944,6 @@ function render() {
     chartBox.append(barsWrap);
     $("calendar").replaceChildren(chartBox, wrap);
   }
-
   const t = sum(keys);
   $("summary").textContent = "Дней: " + t.days + " · Часов: " + fH(t.h) + " · Итого: " + fR(t.pay);
   $("payBreakdown").textContent =
@@ -947,6 +1037,7 @@ function downloadCsv() {
   a.click();
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 }
+
 function setView(v) {
   view = v;
   document.querySelectorAll("[data-view]").forEach(function (b) {
